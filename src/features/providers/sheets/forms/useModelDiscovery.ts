@@ -217,12 +217,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
     ]
   );
 
-  useLayoutEffect(() => {
-    reset();
-    return () => {
-      revision.current++;
-    };
-  }, [inputSignature, reset]);
+  useLayoutEffect(() => reset, [inputSignature, reset]);
 
   return { available, ...state, fetch, reset };
 }
