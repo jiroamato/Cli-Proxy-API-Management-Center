@@ -209,17 +209,29 @@ const buildCodex = (quota: CodexQuotaState, t: TFunction): LedgerCredential => {
   const extras: LedgerExtra[] = [];
   const availableCount = quota.rateLimitResetCreditsAvailableCount ?? null;
   const credits = quota.rateLimitResetCredits ?? [];
+  const creditsError = quota.rateLimitResetCreditsError;
   if (availableCount !== null || credits.length > 0) {
+    // Without the credit list a reset cannot be chosen, so say why, as the card does.
+    const lines: LedgerExtraLine[] =
+      credits.length === 0 && creditsError
+        ? [
+            {
+              id: 'codex:manual-resets:error',
+              text: t('codex_quota.reset_credits_expiry_failed', { message: creditsError }),
+              atMs: null,
+            },
+          ]
+        : credits.map((credit, index) => ({
+            id: resetCreditRowId(credit, index),
+            text: t('codex_quota.reset_credit_number', { index: index + 1 }),
+            atMs: parseIsoToMs(credit.expiresAt),
+          }));
     extras.push({
       id: 'codex:manual-resets',
       title: t('codex_quota.reset_credits_label'),
       value: String(availableCount ?? credits.length),
       valueSuffix: t('quota_management.ledger_available'),
-      lines: credits.map((credit, index) => ({
-        id: resetCreditRowId(credit, index),
-        text: t('codex_quota.reset_credit_number', { index: index + 1 }),
-        atMs: parseIsoToMs(credit.expiresAt),
-      })),
+      lines,
     });
   }
   return {

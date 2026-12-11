@@ -131,7 +131,7 @@ function ExtraCell({ extra, nowMs }: { extra: LedgerExtra; nowMs: number }) {
       )}
       {extra.lines.map((line) => (
         <p key={line.id} className={styles.extraLine}>
-          <span>{line.text}</span>
+          <span title={line.text}>{line.text}</span>
           {line.atMs !== null && (
             <>
               <span className={styles.dot} aria-hidden="true">

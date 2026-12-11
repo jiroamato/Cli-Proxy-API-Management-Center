@@ -150,6 +150,20 @@ describe('buildLedgerCredential', () => {
     expect(result?.extras[0].value).toBe('2');
     expect(result?.extras[0].lines[0].text).toBe('codex_quota.reset_credit_number:1');
     expect(result?.extras[0].lines[0].atMs).toBe(Date.parse('2026-10-03T00:00:00Z'));
+
+    const unreadable = buildLedgerCredential(
+      'codex',
+      { ...quota, rateLimitResetCredits: [], rateLimitResetCreditsError: 'timeout' },
+      t
+    );
+    expect(unreadable?.extras[0].value).toBe('2');
+    expect(unreadable?.extras[0].lines).toEqual([
+      {
+        id: 'codex:manual-resets:error',
+        text: 'codex_quota.reset_credits_expiry_failed',
+        atMs: null,
+      },
+    ]);
   });
 
   test('xAI: weekly limit is the only window, monthly credits sit in an extra block', () => {
