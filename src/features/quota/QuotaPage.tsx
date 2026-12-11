@@ -360,10 +360,6 @@ export function QuotaPage() {
     },
     [showEmails]
   );
-  const timelineDisplayNameFor = useCallback(
-    (name: string) => (showEmails ? name : maskEmails(name)),
-    [showEmails]
-  );
 
   /* ---------- Quota burn: the tab's Claude and Codex credentials ---------- */
 
@@ -694,7 +690,7 @@ export function QuotaPage() {
         <QuotaTimeline
           entries={pageItems}
           quotaFor={getQuota}
-          displayNameFor={timelineDisplayNameFor}
+          displayNameFor={displayNameFor}
           resolvedTheme={resolvedTheme}
         />
       </section>

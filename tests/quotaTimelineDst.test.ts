@@ -37,7 +37,8 @@ for (const { zone, date, hours, startHour = 0 } of cases) {
             const cells = timelineCells(mode, span);
             const props = {
               entries: [{ file: { name: 'fixture.json', type: 'codex' }, type: 'codex' }],
-              displayNameFor: (name) => name, resolvedTheme: 'light', now, initialMode: mode,
+              displayNameFor: (entry) => entry.file.name,
+              resolvedTheme: 'light', now, initialMode: mode,
               quotaFor: () => ({ status: 'success', windows: [{
                 id: mode === 'weekly' ? 'weekly' : 'five-hour', label: 'Limit',
                 usedPercent: 0, resetAtMs: lane.anchorMs,
