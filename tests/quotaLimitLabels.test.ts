@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 
 const LOCALES = ['en', 'zh-CN', 'zh-TW', 'ru', 'vi', 'ko', 'tr'];
 
@@ -6,8 +7,8 @@ type Messages = Record<string, Record<string, string>>;
 
 describe('quota limit labels use one wording across providers', () => {
   for (const locale of LOCALES) {
-    test(`${locale}: the same kind of limit has the same name on every provider`, async () => {
-      const m = (await Bun.file(`src/i18n/locales/${locale}.json`).json()) as Messages;
+    test(`${locale}: the same kind of limit has the same name on every provider`, () => {
+      const m = JSON.parse(readFileSync(`src/i18n/locales/${locale}.json`, 'utf8')) as Messages;
       // Codex and Antigravity labels are the reference wording.
       const fiveHour = m.codex_quota.primary_window;
       const weekly = m.codex_quota.secondary_window;

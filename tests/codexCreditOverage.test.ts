@@ -4,6 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import * as apiCallModule from '@/services/api/apiCall';
 import type { TFunction } from 'i18next';
 import {
@@ -488,7 +489,7 @@ describe('Codex credit overage presentation', () => {
     }
   });
 
-  test('en carries every dynamic credit overage key', async () => {
+  test('en carries every dynamic credit overage key', () => {
     const dynamicKeys = [
       ...['unknown', 'writing', 'allowed', 'blocked', 'unconfirmed'].map(
         (state) => `credit_overage_state_${state}`
@@ -498,7 +499,7 @@ describe('Codex credit overage presentation', () => {
       ),
     ];
     const english = (
-      (await Bun.file('src/i18n/locales/en.json').json()) as {
+      JSON.parse(readFileSync('src/i18n/locales/en.json', 'utf8')) as {
         codex_quota: Record<string, string>;
       }
     ).codex_quota;

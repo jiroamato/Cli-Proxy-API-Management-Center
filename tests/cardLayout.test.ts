@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -242,8 +243,8 @@ describe('Compact status notices', () => {
     expect(markup).toContain('Refresh failed. Showing last successful check:');
   });
 
-  test('Compact hide rules do not suppress quota status/error notices', async () => {
-    const css = await Bun.file('src/features/quota/components/QuotaBody.module.scss').text();
+  test('Compact hide rules do not suppress quota status/error notices', () => {
+    const css = readFileSync('src/features/quota/components/QuotaBody.module.scss', 'utf8');
     const hiddenRules = [...css.matchAll(/([^{}]+)\{\s*display:\s*none;/g)];
     expect(hiddenRules.length).toBeGreaterThan(0);
     for (const rule of hiddenRules) {

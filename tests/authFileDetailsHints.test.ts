@@ -2,6 +2,7 @@
 // 静态渲染只覆盖关闭态结构与无障碍关联；悬停 / 聚焦 / 点按需在浏览器里核对。
 
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -152,10 +153,10 @@ describe('auth file details sheet hints', () => {
 
   test.each(['en', 'zh-CN', 'zh-TW', 'ru', 'vi', 'ko', 'tr'])(
     '%s: weight tooltips stay plain text and the strategy note keeps its link',
-    async (locale) => {
-      const { auth_files: messages } = (await Bun.file(
-        `src/i18n/locales/${locale}.json`
-      ).json()) as { auth_files: Record<string, string> };
+    (locale) => {
+      const { auth_files: messages } = JSON.parse(
+        readFileSync(`src/i18n/locales/${locale}.json`, 'utf8')
+      ) as { auth_files: Record<string, string> };
       expect(messages.weight_tooltip).not.toMatch(/<[^>]+>/);
       expect(messages.weight_hint).not.toMatch(/<[^>]+>/);
       expect(messages.weight_strategy_note).toMatch(/<settingsLink>[^<]+<\/settingsLink>/);

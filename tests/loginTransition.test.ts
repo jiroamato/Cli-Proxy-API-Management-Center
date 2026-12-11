@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
@@ -68,10 +69,10 @@ describe('login transition store', () => {
     expect(getLoginTransitionTimings(false)).toBe(LOGIN_TRANSITION_TIMINGS);
   });
 
-  test('CSS durations stay in sync with the orchestration timings', async () => {
-    const veil = await Bun.file('src/components/common/LoginRevealVeil.scss').text();
-    const page = await Bun.file('src/pages/LoginPage.module.scss').text();
-    const layout = await Bun.file('src/styles/layout.scss').text();
+  test('CSS durations stay in sync with the orchestration timings', () => {
+    const veil = readFileSync('src/components/common/LoginRevealVeil.scss', 'utf8');
+    const page = readFileSync('src/pages/LoginPage.module.scss', 'utf8');
+    const layout = readFileSync('src/styles/layout.scss', 'utf8');
 
     expect(animationTotal(veil, 'loginVeilOut')).toBe(LOGIN_TRANSITION_TIMINGS.reveal);
     expect(animationTotal(page, 'exitToBase')).toBe(LOGIN_TRANSITION_TIMINGS.exit);
