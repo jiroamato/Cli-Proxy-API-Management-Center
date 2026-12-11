@@ -4,6 +4,7 @@ import type {
   ClaudeQuotaState,
   CodexQuotaState,
   CopilotQuotaState,
+  GoogleUltraQuotaState,
   KimiQuotaState,
   PluginQuotaState,
   XaiQuotaState,
@@ -326,6 +327,41 @@ describe('buildLedgerCredential', () => {
       expect(ledger?.metrics[0].remainingPercent).toBe(data.percentRemaining);
       expect(ledger?.extras).toEqual([]);
     }
+  });
+  test('Google Ultra: one metric per model bucket, failed models named in the message', () => {
+    const quota: GoogleUltraQuotaState = {
+      status: 'success',
+      groups: [
+        {
+          id: 'gemini-pro',
+          label: 'gemini-pro',
+          buckets: [
+            {
+              id: 'gemini-pro:REQUESTS:0',
+              label: 'REQUESTS',
+              remainingFraction: 0.375,
+              resetAtMs: NOW + DAY,
+            },
+          ],
+        },
+      ],
+      modelErrors: ['gemini-flash: 503'],
+    };
+    const result = buildLedgerCredential('google-ultra', quota, t);
+    expect(result?.metrics).toEqual([
+      {
+        id: 'gemini-pro:gemini-pro:REQUESTS:0',
+        label: 'gemini-pro · REQUESTS',
+        remainingPercent: 37.5,
+        resetAtMs: NOW + DAY,
+        resetLabel: null,
+        periodHours: null,
+      },
+    ]);
+    expect(result?.message).toBe('google_ultra_quota.load_failed');
+    expect(
+      buildLedgerCredential('google-ultra', { ...quota, modelErrors: [] }, t)?.message
+    ).toBeNull();
   });
 });
 
