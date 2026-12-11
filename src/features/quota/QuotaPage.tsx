@@ -162,6 +162,7 @@ export function QuotaPage() {
   const devinQuota = useQuotaStore((state) => state.devinQuota);
   const kimiQuota = useQuotaStore((state) => state.kimiQuota);
   const copilotQuota = useQuotaStore((state) => state.copilotQuota);
+  const googleUltraQuota = useQuotaStore((state) => state.googleUltraQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
   const pluginQuota = useQuotaStore((state) => state.pluginQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
@@ -175,6 +176,7 @@ export function QuotaPage() {
         devin: devinQuota,
         kimi: kimiQuota,
         copilot: copilotQuota,
+        'google-ultra': googleUltraQuota,
         meta: metaQuota,
         plugin: pluginQuota,
         xai: xaiQuota,
@@ -186,6 +188,7 @@ export function QuotaPage() {
       devinQuota,
       kimiQuota,
       copilotQuota,
+      googleUltraQuota,
       metaQuota,
       pluginQuota,
       xaiQuota,
@@ -206,7 +209,7 @@ export function QuotaPage() {
   const effectiveSortMode: QuotaSortMode = isLedger ? 'default' : sortMode;
 
   // 只在「最快恢复优先」下订阅分钟时钟。默认序下不门控的话，pageItems 每分钟
-  // 换一次身份，会反复空转下面那个「刷新全部」的 loading 下降沿 effect。
+  // 换一次身份，会反复空转下面那个「刷新本页额度」的 loading 下降沿 effect。
   const tick = useNow(effectiveSortMode !== 'default');
   const sortNow = effectiveSortMode === 'default' ? 0 : tick;
 
@@ -405,8 +408,8 @@ export function QuotaPage() {
   const pendingRefreshRef = useRef<number | null>(null);
   const prevLoadingRef = useRef(loading);
 
-  // 刷新全部：先重取文件列表，待其落定（loading 下降沿）再批量拉当前页额度
-  const handleRefreshAll = useCallback(() => {
+  // 刷新本页额度：先重取文件列表，待其落定（loading 下降沿）再批量拉当前页额度
+  const handleRefreshPage = useCallback(() => {
     if (disableControls) return;
     pendingRefreshRef.current = sessionGeneration;
     void refreshPage();
@@ -509,7 +512,7 @@ export function QuotaPage() {
         disableControls={disableControls}
         showEmails={showEmails}
         onToggleEmails={handleToggleEmails}
-        onRefreshAll={handleRefreshAll}
+        onRefreshPage={handleRefreshPage}
       />
 
       <section className={styles.workbench}>

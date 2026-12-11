@@ -27,7 +27,7 @@ import {
   normalizePlanType,
   normalizeStringValue,
   normalizeCodexResetCreditsPayload,
-  selectCodexResetCredit,
+  selectableResetCredits,
   parseCodexUsagePayload,
   parseOffsetSecondsToMs,
   periodHoursFromSeconds,
@@ -497,9 +497,11 @@ const createCodexRedeemRequestId = (): string => {
 const consumeCodexRateLimitResetCredit = async (
   file: AuthFileItem,
   t: TFunction,
-  assertConnection: () => void,
-  creditId?: string
+  creditId: string
 ): Promise<string> => {
+  if (typeof creditId !== 'string' || !creditId.trim()) {
+    throw new Error(t('codex_quota.reset_not_confirmed'));
+  }
   const rawAuthIndex = file['auth_index'] ?? file.authIndex;
   const authIndex = normalizeAuthIndex(rawAuthIndex);
   if (!authIndex) {
@@ -507,26 +509,15 @@ const consumeCodexRateLimitResetCredit = async (
   }
 
   const requestHeader = buildCodexRequestHeader(file);
-  // Without a credit_id the backend picks the credit, which may not be the one
-  // expiring first. With no chosen credit, default to the soonest expiry; if
-  // the list is unavailable, still redeem and let the backend pick.
-  const chosenId =
-    creditId ??
-    selectCodexResetCredit(
-      (await fetchCodexResetCredits(authIndex, requestHeader, t)).credits,
-      Date.now()
-    )?.id;
 
-  // Never spend a credit on a connection that changed since the reset started.
-  assertConnection();
   const result = await apiCallApi.request({
     authIndex,
     method: 'POST',
     url: CODEX_RATE_LIMIT_RESET_CREDITS_CONSUME_URL,
     header: requestHeader,
     data: JSON.stringify({
+      credit_id: creditId.trim(),
       redeem_request_id: createCodexRedeemRequestId(),
-      ...(chosenId ? { credit_id: chosenId } : {}),
     }),
   });
 
@@ -543,10 +534,10 @@ const consumeCodexRateLimitResetCredit = async (
 const resetCodexQuota = async (
   file: AuthFileItem,
   t: TFunction,
-  creditId?: string
-): Promise<CodexQuotaData> => {
+  creditId: string
+): Promise<CodexQuotaState> => {
   const assertConnection = guardConfigConnection();
-  const authIndex = await consumeCodexRateLimitResetCredit(file, t, assertConnection, creditId);
+  const authIndex = await consumeCodexRateLimitResetCredit(file, t, creditId);
   try {
     // Never clear a different connection's cooldown after awaiting redemption.
     assertConnection();
@@ -557,9 +548,15 @@ const resetCodexQuota = async (
     }
   } catch {
     // Redemption already succeeded: direct the operator to the existing clear action.
-    throw new Error(t('codex_quota.reset_cooldown_failed'));
+    return CODEX_CONFIG.buildErrorState(t('codex_quota.reset_cooldown_failed'));
   }
-  return fetchCodexQuota(file, t);
+  try {
+    const data = await fetchCodexQuota(file, t);
+    if (!data.rateLimitResetCreditsError) return CODEX_CONFIG.buildSuccessState(data);
+  } catch {
+    // The credit was spent; only the read should be retried.
+  }
+  return CODEX_CONFIG.buildErrorState(t('codex_quota.reset_refresh_failed'));
 };
 
 export const CODEX_CONFIG: QuotaProviderData<CodexQuotaState, CodexQuotaData> = {
@@ -568,7 +565,9 @@ export const CODEX_CONFIG: QuotaProviderData<CodexQuotaState, CodexQuotaData> = 
   filterFn: (file) => isCodexFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchCodexQuota,
   resetQuota: resetCodexQuota,
-  canResetQuota: (quota) => (quota.rateLimitResetCreditsAvailableCount ?? 0) > 0,
+  canResetQuota: (quota) =>
+    (quota.rateLimitResetCreditsAvailableCount ?? 0) > 0 &&
+    selectableResetCredits(quota.rateLimitResetCredits ?? []).length > 0,
   storeSelector: (state) => state.codexQuota,
   storeSetter: 'setCodexQuota',
   buildLoadingState: () => ({

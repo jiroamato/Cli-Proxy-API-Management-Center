@@ -12,6 +12,7 @@
   --bg-hover: #e4e1da;
   --bg-quinary: #f5f3ef;
   --bg-error-light: rgba(220, 60, 60, 0.08);
+  --sidebar-bg: var(--bg-primary);
   --floating-surface: #faf9f6;
   --floating-shadow: 0 12px 26px rgba(0, 0, 0, 0.12);
 
@@ -29,6 +30,8 @@
   --primary-color: #0a0a0a; // Action color
   --primary-hover: #262626;
   --primary-active: #3a3a3a;
+  --primary-solid: var(--primary-color);
+  --primary-solid-hover: var(--primary-hover);
   --primary-contrast: #f2f0eb;
 
   --success-color: #c2603f;
@@ -101,6 +104,7 @@
   --bg-hover: var(--bg-tertiary);
   --bg-quinary: #ffffff;
   --bg-error-light: rgba(220, 60, 60, 0.08);
+  --sidebar-bg: var(--bg-primary);
   --floating-surface: #ffffff;
   --floating-shadow: 0 12px 26px rgba(0, 0, 0, 0.12);
 
@@ -118,6 +122,8 @@
   --primary-color: #0a0a0a;
   --primary-hover: #262626;
   --primary-active: #3a3a3a;
+  --primary-solid: var(--primary-color);
+  --primary-solid-hover: var(--primary-hover);
   --primary-contrast: #ffffff;
 
   --success-color: #c2603f;
@@ -171,6 +177,7 @@
   --bg-hover: #1d1e1e;
   --bg-quinary: #070707;
   --bg-error-light: rgba(229, 72, 77, 0.16);
+  --sidebar-bg: var(--bg-primary);
   --floating-surface: #161616;
   --floating-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
 
@@ -188,6 +195,8 @@
   --primary-color: #ecebe6;
   --primary-hover: #f6f5f1;
   --primary-active: #d7d5cf;
+  --primary-solid: var(--primary-color);
+  --primary-solid-hover: var(--primary-hover);
   --primary-contrast: #000000;
 
   --success-color: #d97757;
