@@ -117,11 +117,11 @@ Open `http://localhost:5173` and connect to your backend instance.
 | Command | Purpose |
 | --- | --- |
 | `bun run dev` | Start the Vite dev server |
-| `bun run build` | TypeScript compilation + production build |
+| `bun run build` | Type-check (`bun run type-check`) + production build |
 | `bun run preview` | Serve the build locally |
 | `bun run test` | Run Bun tests |
 | `bun run lint` | Run ESLint; warnings are not treated as failures |
-| `bun run type-check` | Run `tsc --noEmit` |
+| `bun run type-check` | Type-check `src` and `vite.config.ts` |
 | `bun run verify` | Run tests, lint, and build |
 | `bun run format` | Format source files with Prettier |
 

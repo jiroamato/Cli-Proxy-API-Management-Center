@@ -117,11 +117,11 @@ bun run dev
 | 命令 | 用途 |
 | --- | --- |
 | `bun run dev` | 启动 Vite 开发服务器 |
-| `bun run build` | TypeScript 编译与生产构建 |
+| `bun run build` | 类型检查（`bun run type-check`）与生产构建 |
 | `bun run preview` | 本地预览构建产物 |
 | `bun run test` | 运行 Bun 测试 |
 | `bun run lint` | 运行 ESLint，警告不视为失败 |
-| `bun run type-check` | 运行 `tsc --noEmit` |
+| `bun run type-check` | 类型检查 `src` 与 `vite.config.ts` |
 | `bun run verify` | 运行测试、lint 与构建 |
 | `bun run format` | 使用 Prettier 格式化源文件 |
 
