@@ -112,13 +112,16 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
       ? Math.max(0, Math.min(100, billing.usagePercent))
       : null;
   const weeklyRemaining = weeklyUsed === null ? null : Math.max(0, Math.min(100, 100 - weeklyUsed));
-  const weeklyResetLabel = formatQuotaResetTime(billing.periodEnd, locale);
-  const weeklyResetDisplay = buildResetDisplay(
-    weeklyResetLabel === '-' ? null : t('xai_quota.reset_at', { time: weeklyResetLabel }),
+  const weeklyReset = buildResetDisplay(
+    formatQuotaResetTime(billing.periodEnd, locale),
     billing.resetAtMs,
     now,
     locale
   );
+  const weeklyResetDisplay = weeklyReset && {
+    ...weeklyReset,
+    absolute: t('xai_quota.reset_at', { time: weeklyReset.absolute }),
+  };
   const hasWeeklyData =
     billing.periodType === 'weekly' &&
     (weeklyUsed !== null || Boolean(billing.periodEnd) || billing.productUsage.length > 0);

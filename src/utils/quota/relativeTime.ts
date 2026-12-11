@@ -100,11 +100,6 @@ function getInstantFormatter(locale: string | undefined, shape: InstantShape) {
   return formatter;
 }
 
-/**
- * Every absolute date and time on the quota page: numeric month and day in the
- * UI language's order, 24-hour clock, browser time zone. Pass the UI language,
- * not `undefined`, or the browser locale decides the order instead.
- */
 export function formatInstantShort(
   ms: number,
   locale: string | undefined,
@@ -120,29 +115,18 @@ export interface ResetDisplay {
   relative: string | null;
 }
 
-/**
- * Pair an absolute label with a freshly computed relative one.
- *
- * A label wins over the instant for the absolute half, so pass one only when
- * there is no instant or when it wraps the date in copy (xAI's "Resets …").
- * A label formatted at fetch time would not follow the UI language.
- *
- * Returns null when there is nothing worth rendering at all.
- */
 export function buildResetDisplay(
-  absoluteLabel: string | undefined | null,
+  fallbackLabel: string | undefined | null,
   atMs: number | undefined | null,
   nowMs: number,
   locale?: string
 ): ResetDisplay | null {
-  const trimmed = typeof absoluteLabel === 'string' ? absoluteLabel.trim() : '';
-  const absolute = trimmed && trimmed !== '-' ? trimmed : null;
-  const usableMs = typeof atMs === 'number' && Number.isFinite(atMs) ? atMs : null;
-
-  if (absolute === null && usableMs === null) return null;
-
-  return {
-    absolute: absolute ?? formatInstantShort(usableMs as number, locale),
-    relative: usableMs === null ? null : formatRelativeInstant(usableMs, nowMs, locale),
-  };
+  if (typeof atMs === 'number' && Number.isFinite(atMs)) {
+    return {
+      absolute: formatInstantShort(atMs, locale),
+      relative: formatRelativeInstant(atMs, nowMs, locale),
+    };
+  }
+  const label = fallbackLabel?.trim();
+  return label && label !== '-' ? { absolute: label, relative: null } : null;
 }

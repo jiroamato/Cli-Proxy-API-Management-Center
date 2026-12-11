@@ -107,10 +107,9 @@ describe('formatInstantShort', () => {
 });
 
 describe('buildResetDisplay', () => {
-  test('pairs a baked absolute label with a computed relative one', () => {
+  test('formats the instant in the UI language over a baked label', () => {
     const display = buildResetDisplay('08-13 14:30', NOW + 11 * DAY_MS, NOW, 'en');
-    expect(display).not.toBeNull();
-    expect(display?.absolute).toBe('08-13 14:30');
+    expect(display?.absolute).toBe(formatInstantShort(NOW + 11 * DAY_MS, 'en'));
     expect(display?.relative).toContain('11 days');
   });
 

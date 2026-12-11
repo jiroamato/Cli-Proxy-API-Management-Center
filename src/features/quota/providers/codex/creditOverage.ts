@@ -66,10 +66,6 @@ export function resolveCodexCreditOverageState(
   return entry.status;
 }
 
-/**
- * Knowledge only lives for the session, which rarely crosses midnight, so the date is
- * shown only when it does; the time alone keeps the card row on one line.
- */
 export function formatCodexCreditOverageConfirmedAt(
   at: number,
   locale: string | undefined,

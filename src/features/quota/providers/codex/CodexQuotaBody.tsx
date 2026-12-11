@@ -109,12 +109,7 @@ export function CodexQuotaBody({
           </div>
           {rateLimitResetCredits.map((credit, index) => {
             const expiresAtMs = parseIsoToMs(credit.expiresAt);
-            const expiresDisplay = buildResetDisplay(
-              expiresAtMs === null ? credit.expiresAt : null,
-              expiresAtMs,
-              now,
-              locale
-            );
+            const expiresDisplay = buildResetDisplay(credit.expiresAt, expiresAtMs, now, locale);
             // One expression for both the key and the highlight — two copies
             // that drift would emphasize the wrong row.
             const rowId = resetCreditRowId(credit, index);
@@ -160,12 +155,7 @@ export function CodexQuotaBody({
           const windowLabel = window.labelKey
             ? t(window.labelKey, window.labelParams as Record<string, string | number>)
             : window.label;
-          const resetDisplay = buildResetDisplay(
-            window.resetAtMs == null ? window.resetLabel : null,
-            window.resetAtMs,
-            now,
-            locale
-          );
+          const resetDisplay = buildResetDisplay(window.resetLabel, window.resetAtMs, now, locale);
 
           const soon = window.id === soonestRowId;
 
