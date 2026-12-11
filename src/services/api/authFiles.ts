@@ -6,6 +6,7 @@ import { normalizeCredentialRecovery } from './credentialRecovery';
 import { apiClient } from './client';
 import { getConfigValue, guardConfigConnection } from './configValue';
 import { isRecord } from '@/utils/helpers';
+import { useAuthFilesCountStore } from '@/stores/useAuthFilesCountStore';
 import type { AuthFilesResponse } from '@/types/authFile';
 import type { OAuthModelAliasEntry } from '@/types';
 import { normalizeOAuthProviderKey } from '@/utils/providerKeys';
@@ -595,14 +596,25 @@ export interface AuthFileCooldownResetResponse {
   models: string[];
 }
 
+let latestFullListRead = 0;
+
 export const authFilesApi = {
-  list: async (lookup?: AuthFileLookup) =>
-    normalizeAuthFilesResponse(
+  list: async (lookup?: AuthFileLookup) => {
+    const read = lookup ? null : ++latestFullListRead;
+    const connectionRevision = apiClient.getConnectionRevision();
+    const response = normalizeAuthFilesResponse(
       await apiClient.get<AuthFilesResponse>(
         '/credentials',
         lookup ? { params: { name: lookup.name, auth_index: lookup.authIndex } } : undefined
       )
-    ),
+    );
+    if (read === latestFullListRead && connectionRevision === apiClient.getConnectionRevision()) {
+      useAuthFilesCountStore.setState({
+        snapshot: { connectionRevision, count: response.files.length },
+      });
+    }
+    return response;
+  },
 
   setStatus: (name: string, disabled: boolean, authIndex?: string) =>
     apiClient.patch<AuthFileStatusResponse>('/credentials/status', {
