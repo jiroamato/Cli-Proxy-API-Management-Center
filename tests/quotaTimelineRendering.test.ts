@@ -3,8 +3,11 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
 import { QuotaTimeline } from '../src/features/quota/components/QuotaTimeline';
+import { maskEmails } from '../src/features/quota/ledger/model';
 import type { QuotaFileEntry } from '../src/features/quota/logic';
+import { readDevinQuotaResponse } from '../src/services/api/devinQuota';
 import { buildKimiQuotaRows } from '../src/utils/quota';
+import { getQuotaDisplayName } from '../src/utils/quota/identity';
 
 const entries: QuotaFileEntry[] = [
   {
@@ -160,6 +163,59 @@ describe('QuotaTimeline rendering', () => {
     );
 
     expect(markup).toBe('');
+  });
+});
+
+describe('QuotaTimeline credential names', () => {
+  const now = Date.parse('2099-01-01T12:00:00Z');
+  const devin: QuotaFileEntry = {
+    file: {
+      name: 'devin-dave.json',
+      provider: 'devin',
+      email: 'dave@example.com',
+      authIndex: '7',
+    },
+    type: 'devin',
+  };
+  const devinQuota = {
+    status: 'success' as const,
+    ...readDevinQuotaResponse(
+      {
+        userStatus: {
+          planStatus: {
+            dailyQuotaRemainingPercent: 62,
+            weeklyQuotaRemainingPercent: 40,
+            dailyQuotaResetAtUnix: Date.parse('2099-01-02T00:00:00Z') / 1000,
+            weeklyQuotaResetAtUnix: Date.parse('2099-01-05T00:00:00Z') / 1000,
+          },
+        },
+      },
+      now
+    ),
+  };
+  // The Quota page's name rule: emails are masked unless the user reveals them.
+  const render = (showEmails: boolean) =>
+    renderToStaticMarkup(
+      createElement(QuotaTimeline, {
+        entries: [devin],
+        quotaFor: () => devinQuota,
+        displayNameFor: (entry: QuotaFileEntry) => {
+          const name = getQuotaDisplayName(entry.file);
+          return showEmails ? name : maskEmails(name);
+        },
+        resolvedTheme: 'light',
+        now,
+      })
+    );
+
+  test('masks the Devin account email while emails are hidden', () => {
+    const markup = render(false);
+    expect(markup).toContain('devin-dave.json · d•••@e•••.com');
+    expect(markup).not.toContain('dave@example.com');
+  });
+
+  test('shows the Devin account email once emails are revealed', () => {
+    expect(render(true)).toContain('devin-dave.json · dave@example.com');
   });
 });
 
