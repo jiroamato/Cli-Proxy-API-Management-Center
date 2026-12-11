@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiClient } from '@/services/api/client';
 import { limitValueApi, type LimitValueResult } from '@/services/api/limitValue';
 import {
   isUsageStatsDisabledError,
@@ -140,11 +141,15 @@ export function useUsageDashboard(rangeId: UsageRangeId) {
    */
   const updateSettings = useCallback(
     (update: UsageSettingsUpdate): Promise<void> => {
+      const connection = apiClient.getConnectionRevision();
+      const isCurrent = () => connection === apiClient.getConnectionRevision();
       const run = saveQueueRef.current.then(async () => {
+        if (!isCurrent()) return;
         const current = settingsRef.current;
         if (!current) throw new Error('usage settings are not loaded');
         const next = update(current);
         await usageStatsApi.saveSettings(next);
+        if (!isCurrent()) return;
         settingsRef.current = next;
         await refresh();
       });
