@@ -11,11 +11,11 @@ export type QuotaHeaderProps = {
   disableControls: boolean;
   showEmails: boolean;
   onToggleEmails: () => void;
-  onRefreshAll: () => void;
+  onRefreshPage: () => void;
 };
 
 /**
- * 额度页头部：标题领衔 + ▍mono 遥测 meta 行 + 描边药丸「显示邮箱」+ 墨色药丸「刷新全部」。
+ * 额度页头部：标题领衔 + ▍mono 遥测 meta 行 + 描边药丸「显示邮箱」+ 墨色药丸「刷新本页额度」。
  * 与凭证库头部同语汇（无 eyebrow —— ▍游标挂在 meta 行开头）。
  *
  * 入场：三处 `data-reveal` 交给页面壳的 useRevealGroup 统一编排
@@ -30,7 +30,7 @@ export function QuotaHeader(props: QuotaHeaderProps) {
     disableControls,
     showEmails,
     onToggleEmails,
-    onRefreshAll,
+    onRefreshPage,
   } = props;
   const { t } = useTranslation();
   // 批量结果陆续落地时，「已加载」是页面上唯一滚动的数字
@@ -77,11 +77,11 @@ export function QuotaHeader(props: QuotaHeaderProps) {
         <button
           type="button"
           className={styles.primaryAction}
-          onClick={onRefreshAll}
+          onClick={onRefreshPage}
           disabled={disableControls || refreshing}
         >
           <IconRefreshCw size={14} className={refreshing ? styles.spinning : undefined} />
-          {t('quota_management.refresh_all_credentials')}
+          {t('quota_management.refresh_page_quotas')}
         </button>
       </div>
     </header>

@@ -7,6 +7,22 @@ export interface CodexResetCredit {
   expiresAt: string;
 }
 
+export const selectableResetCredits = (credits: readonly CodexResetCredit[], now = Date.now()) =>
+  credits
+    .flatMap((credit, index) => {
+      const expiresAtMs = parseIsoToMs(credit.expiresAt);
+      if (
+        credit.status !== 'available' ||
+        !credit.id.trim() ||
+        expiresAtMs === null ||
+        expiresAtMs <= now
+      ) {
+        return [];
+      }
+      return [{ ...credit, index, expiresAtMs }];
+    })
+    .sort((a, b) => a.expiresAtMs - b.expiresAtMs);
+
 export interface CodexResetCreditsSummary {
   availableCount: number | null;
   applicableAvailableCount: number | null;
@@ -117,32 +133,3 @@ export const normalizeCodexResetCreditsPayload = (payload: unknown): CodexResetC
     invalidPayload: !hasExpectedShape,
   };
 };
-
-export interface RedeemableCodexResetCredit extends CodexResetCredit {
-  expiresAtMs: number;
-}
-
-/**
- * Credits that can be redeemed by ID, soonest expiry first; ties fall back to
- * ID order. Credits without an ID, or already expired, are skipped.
- */
-export const sortCodexResetCredits = (
-  credits: CodexResetCredit[],
-  now: number
-): RedeemableCodexResetCredit[] =>
-  credits
-    .map((credit) => ({ ...credit, expiresAtMs: parseIsoToMs(credit.expiresAt) }))
-    .filter(
-      (credit): credit is RedeemableCodexResetCredit =>
-        Boolean(credit.id) && credit.expiresAtMs !== null && credit.expiresAtMs > now
-    )
-    .sort((a, b) => a.expiresAtMs - b.expiresAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-
-/**
- * The default credit to redeem: the one that expires soonest, so a
- * later-expiring credit is never spent while an earlier one lapses unused.
- */
-export const selectCodexResetCredit = (
-  credits: CodexResetCredit[],
-  now: number
-): RedeemableCodexResetCredit | undefined => sortCodexResetCredits(credits, now)[0];

@@ -15,6 +15,7 @@ import type {
   CodexQuotaState,
   CopilotQuotaState,
   DevinQuotaState,
+  GoogleUltraQuotaState,
   KimiQuotaState,
   MetaQuotaState,
   PluginQuotaState,
@@ -208,17 +209,29 @@ const buildCodex = (quota: CodexQuotaState, t: TFunction): LedgerCredential => {
   const extras: LedgerExtra[] = [];
   const availableCount = quota.rateLimitResetCreditsAvailableCount ?? null;
   const credits = quota.rateLimitResetCredits ?? [];
+  const creditsError = quota.rateLimitResetCreditsError;
   if (availableCount !== null || credits.length > 0) {
+    // Without the credit list a reset cannot be chosen, so say why, as the card does.
+    const lines: LedgerExtraLine[] =
+      credits.length === 0 && creditsError
+        ? [
+            {
+              id: 'codex:manual-resets:error',
+              text: t('codex_quota.reset_credits_expiry_failed', { message: creditsError }),
+              atMs: null,
+            },
+          ]
+        : credits.map((credit, index) => ({
+            id: resetCreditRowId(credit, index),
+            text: t('codex_quota.reset_credit_number', { index: index + 1 }),
+            atMs: parseIsoToMs(credit.expiresAt),
+          }));
     extras.push({
       id: 'codex:manual-resets',
       title: t('codex_quota.reset_credits_label'),
       value: String(availableCount ?? credits.length),
       valueSuffix: t('quota_management.ledger_available'),
-      lines: credits.map((credit, index) => ({
-        id: resetCreditRowId(credit, index),
-        text: t('codex_quota.reset_credit_number', { index: index + 1 }),
-        atMs: parseIsoToMs(credit.expiresAt),
-      })),
+      lines,
     });
   }
   return {
@@ -370,13 +383,8 @@ const buildKimi = (quota: KimiQuotaState, t: TFunction): LedgerCredential => ({
   }),
 });
 
-const buildAntigravity = (quota: AntigravityQuotaState, t: TFunction): LedgerCredential => ({
-  plan: getAntigravityPlanLabel(quota.subscription, t),
-  planTier: toLedgerTier(resolveAntigravityCardTier(quota.subscription?.plan)),
-  renewsAtMs: null,
-  message: null,
-  extras: [],
-  metrics: (quota.groups ?? []).flatMap((group) =>
+const buildGroupMetrics = (quota: AntigravityQuotaState): LedgerMetric[] =>
+  (quota.groups ?? []).flatMap((group) =>
     group.buckets.map((bucket) => ({
       id: `${group.id}:${bucket.id}`,
       label: group.label ? `${group.label} · ${bucket.label}` : bucket.label,
@@ -387,7 +395,27 @@ const buildAntigravity = (quota: AntigravityQuotaState, t: TFunction): LedgerCre
       resetLabel: null,
       periodHours: bucket.periodHours ?? null,
     }))
-  ),
+  );
+
+const buildAntigravity = (quota: AntigravityQuotaState, t: TFunction): LedgerCredential => ({
+  plan: getAntigravityPlanLabel(quota.subscription, t),
+  planTier: toLedgerTier(resolveAntigravityCardTier(quota.subscription?.plan)),
+  renewsAtMs: null,
+  message: null,
+  extras: [],
+  metrics: buildGroupMetrics(quota),
+});
+
+/** One group per model; models that failed to load are named in the message. */
+const buildGoogleUltra = (quota: GoogleUltraQuotaState, t: TFunction): LedgerCredential => ({
+  plan: null,
+  planTier: 'standard',
+  renewsAtMs: null,
+  message: quota.modelErrors?.length
+    ? t('google_ultra_quota.load_failed', { message: quota.modelErrors.join('; ') })
+    : null,
+  extras: [],
+  metrics: buildGroupMetrics(quota),
 });
 
 const buildPlugin = (quota: PluginQuotaState): LedgerCredential => ({
@@ -534,6 +562,7 @@ export const LEDGER_EMPTY_MESSAGE_KEYS: Record<QuotaProviderType, string> = {
   xai: 'xai_quota.empty_data',
   kimi: 'kimi_quota.empty_data',
   antigravity: 'antigravity_quota.empty_models',
+  'google-ultra': 'plugin_quota.empty_data',
   devin: 'devin_quota.empty_data',
   meta: 'meta_quota.empty_data',
   plugin: 'plugin_quota.empty_data',
@@ -557,6 +586,8 @@ export function buildLedgerCredential(
       return buildKimi(quota as KimiQuotaState, t);
     case 'antigravity':
       return buildAntigravity(quota as AntigravityQuotaState, t);
+    case 'google-ultra':
+      return buildGoogleUltra(quota as GoogleUltraQuotaState, t);
     case 'copilot':
       return buildCopilot(quota as CopilotQuotaState, t);
     case 'devin':

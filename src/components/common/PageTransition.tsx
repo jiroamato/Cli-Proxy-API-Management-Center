@@ -1,13 +1,13 @@
-import { ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { memo, ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, type Location } from 'react-router-dom';
 import { animate } from 'motion/mini';
 import type { AnimationPlaybackControlsWithThen } from 'motion-dom';
 import {
+  PAGE_TRANSITION_LAYER_ANIMATING_CONTEXT_VALUES,
   PAGE_TRANSITION_LAYER_CONTEXT_VALUES,
   PageTransitionLayerContext,
   type LayerStatus,
 } from './PageTransitionLayer';
-import { historyEntryKey, needsPageTransition } from './pageTransitionHistory';
 import './PageTransition.scss';
 
 interface PageTransitionProps {
@@ -56,9 +56,13 @@ const clearLayerStyles = (element: HTMLElement | null) => {
   element.style.removeProperty('box-shadow');
 };
 
+// React Router gives every entry without history state the key "default": the first
+// load, a typed URL, and a hash change the app did not make. Add the pathname so
+// those entries still get a layer of their own.
+const layerKeyOf = (location: Location) => `${location.key}:${location.pathname}`;
+
 type Layer = {
-  /** Unique per page visit. Not the location key, which untracked history entries share. */
-  id: number;
+  key: string;
   location: Location;
   status: LayerStatus;
 };
@@ -67,7 +71,7 @@ type TransitionDirection = 'forward' | 'backward';
 
 type TransitionVariant = 'vertical' | 'ios';
 
-export function PageTransition({
+export const PageTransition = memo(function PageTransition({
   render,
   getRouteOrder,
   getTransitionVariant,
@@ -82,21 +86,19 @@ export function PageTransition({
   const enterScrollOffsetRef = useRef(0);
   const scrollPositionsRef = useRef(new Map<string, number>());
   const nextLayersRef = useRef<Layer[] | null>(null);
-  // The first layer takes id 0; each later page visit takes the next id.
-  const lastLayerIdRef = useRef(0);
 
   const [isAnimating, setIsAnimating] = useState(false);
   const [layers, setLayers] = useState<Layer[]>(() => [
     {
-      id: 0,
+      key: layerKeyOf(location),
       location,
       status: 'current',
     },
   ]);
   const currentLayer =
     layers.find((layer) => layer.status === 'current') ?? layers[layers.length - 1];
-  const currentLayerLocation = currentLayer?.location;
-  const currentLayerPathname = currentLayerLocation?.pathname;
+  const currentLayerKey = currentLayer?.key ?? layerKeyOf(location);
+  const currentLayerPathname = currentLayer?.location.pathname;
 
   const resolveScrollContainer = useCallback(() => {
     if (scrollContainerRef?.current) return scrollContainerRef.current;
@@ -106,18 +108,14 @@ export function PageTransition({
 
   useLayoutEffect(() => {
     if (isAnimating) return;
-    if (!needsPageTransition(currentLayerLocation, location)) return;
-    // Scroll positions and the iOS stack are matched by history entry, so an untracked entry
-    // (null key) neither saves nor restores a position and is never treated as a pop.
-    const exitKey = currentLayerLocation ? historyEntryKey(currentLayerLocation) : null;
-    const enterKey = historyEntryKey(location);
+    if (layerKeyOf(location) === currentLayerKey) return;
+    if (currentLayerPathname === location.pathname) return;
     const scrollContainer = resolveScrollContainer();
     const exitScrollOffset = scrollContainer?.scrollTop ?? 0;
     exitScrollOffsetRef.current = exitScrollOffset;
-    if (exitKey !== null) scrollPositionsRef.current.set(exitKey, exitScrollOffset);
+    scrollPositionsRef.current.set(currentLayerKey, exitScrollOffset);
 
-    enterScrollOffsetRef.current =
-      (enterKey !== null ? scrollPositionsRef.current.get(enterKey) : undefined) ?? 0;
+    enterScrollOffsetRef.current = scrollPositionsRef.current.get(layerKeyOf(location)) ?? 0;
     const resolveOrderIndex = (pathname?: string) => {
       if (!getRouteOrder || !pathname) return null;
       const index = getRouteOrder(pathname);
@@ -138,11 +136,7 @@ export function PageTransition({
 
     // When using iOS-style stacking, history POP within the same "section" can have equal route order.
     // In that case, prefer treating navigation to an existing layer as a backward (pop) transition.
-    if (
-      nextVariant === 'ios' &&
-      enterKey !== null &&
-      layers.some((layer) => historyEntryKey(layer.location) === enterKey)
-    ) {
+    if (nextVariant === 'ios' && layers.some((layer) => layer.key === layerKeyOf(location))) {
       nextDirection = 'backward';
     }
 
@@ -158,9 +152,6 @@ export function PageTransition({
       return fromSegments[0] === toSegments[0] && toSegments.length === 1;
     })();
 
-    lastLayerIdRef.current += 1;
-    const nextCurrentId = lastLayerIdRef.current;
-
     setLayers((prev) => {
       const variant = transitionVariantRef.current;
       const direction = transitionDirectionRef.current;
@@ -172,7 +163,7 @@ export function PageTransition({
         .filter((_, idx) => idx !== resolvedCurrentIndex)
         .map((layer): Layer => ({ ...layer, status: 'stacked' }));
 
-      const nextCurrent: Layer = { id: nextCurrentId, location, status: 'current' };
+      const nextCurrent: Layer = { key: layerKeyOf(location), location, status: 'current' };
 
       if (!previousCurrent) {
         nextLayersRef.current = [nextCurrent];
@@ -188,10 +179,7 @@ export function PageTransition({
           return [...previousStack, exitingLayer, nextCurrent];
         }
 
-        const targetIndex =
-          enterKey === null
-            ? -1
-            : prev.findIndex((layer) => historyEntryKey(layer.location) === enterKey);
+        const targetIndex = prev.findIndex((layer) => layer.key === layerKeyOf(location));
         if (targetIndex !== -1) {
           const targetStack: Layer[] = prev.slice(0, targetIndex + 1).map((layer, idx): Layer => {
             const isTarget = idx === targetIndex;
@@ -227,7 +215,7 @@ export function PageTransition({
   }, [
     isAnimating,
     location,
-    currentLayerLocation,
+    currentLayerKey,
     currentLayerPathname,
     getRouteOrder,
     getTransitionVariant,
@@ -435,7 +423,7 @@ export function PageTransition({
           const shouldKeepStacked = layer.status === 'stacked' && index === keepStackedIndex;
           return (
             <div
-              key={layer.id}
+              key={layer.key}
               className={[
                 'page-transition__layer',
                 layer.status === 'exiting' ? 'page-transition__layer--exit' : '',
@@ -455,10 +443,11 @@ export function PageTransition({
               }
             >
               <PageTransitionLayerContext.Provider
-                value={{
-                  ...PAGE_TRANSITION_LAYER_CONTEXT_VALUES[layer.status],
-                  isAnimating,
-                }}
+                value={
+                  isAnimating
+                    ? PAGE_TRANSITION_LAYER_ANIMATING_CONTEXT_VALUES[layer.status]
+                    : PAGE_TRANSITION_LAYER_CONTEXT_VALUES[layer.status]
+                }
               >
                 {render(layer.location)}
               </PageTransitionLayerContext.Provider>
@@ -468,4 +457,4 @@ export function PageTransition({
       })()}
     </div>
   );
-}
+});
