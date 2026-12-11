@@ -6,20 +6,27 @@
  * ============================================================ */
 
 .ledger {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(200px, 270px) minmax(0, 1fr) auto;
   gap: 28px;
   min-width: 0;
 }
 
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.group,
+.rows,
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   min-width: 0;
 }
 
+.group {
+  row-gap: 4px;
+}
+
 .groupTitle {
+  grid-column: 1 / -1;
   margin: 0;
   display: flex;
   align-items: baseline;
@@ -38,21 +45,13 @@
   color: var(--text-quaternary);
 }
 
-.rows {
-  display: flex;
-  flex-direction: column;
-}
-
 /* ---------- row frame ---------- */
 
 .row {
-  display: grid;
-  grid-template-columns: minmax(200px, 270px) minmax(0, 1fr) auto;
   align-items: start;
-  gap: 12px 28px;
+  row-gap: 12px;
   padding: 16px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
-  min-width: 0;
 }
 
 /* ---------- identity ---------- */
@@ -426,8 +425,12 @@
 /* ---------- responsive ---------- */
 
 @media (max-width: 1100px) {
-  .row {
+  .ledger {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .actions {
+    grid-area: 1 / 2;
   }
 
   .metrics {
@@ -436,12 +439,12 @@
 }
 
 @include mobile {
-  .row {
+  .ledger {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
   }
 
   .actions {
+    grid-area: auto;
     justify-content: flex-start;
   }
 

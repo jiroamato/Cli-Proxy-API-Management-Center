@@ -182,7 +182,7 @@ function QuotaLedgerRow(props: RowProps) {
     : [];
 
   return (
-    <div className={styles.row}>
+    <div className={styles.row} role="listitem">
       <div className={styles.identity}>
         <span className={styles.fileName} title={displayName}>
           {displayName}
@@ -289,18 +289,17 @@ export function QuotaLedger(props: QuotaLedgerProps) {
             {group.entries.map((entry) => {
               const key = cacheKeyFor(entry);
               return (
-                <div key={`${entry.type}:${key}`} role="listitem">
-                  <QuotaLedgerRow
-                    entry={entry}
-                    quota={quotaFor(entry)}
-                    credential={credentialFor(entry)}
-                    displayName={displayNameFor(entry)}
-                    canRefresh={canUseActions && !entry.file.disabled}
-                    resetting={resettingKey === key}
-                    onRefresh={() => onRefresh(entry)}
-                    onReset={() => onReset(entry)}
-                  />
-                </div>
+                <QuotaLedgerRow
+                  key={`${entry.type}:${key}`}
+                  entry={entry}
+                  quota={quotaFor(entry)}
+                  credential={credentialFor(entry)}
+                  displayName={displayNameFor(entry)}
+                  canRefresh={canUseActions && !entry.file.disabled}
+                  resetting={resettingKey === key}
+                  onRefresh={() => onRefresh(entry)}
+                  onReset={() => onReset(entry)}
+                />
               );
             })}
           </div>
