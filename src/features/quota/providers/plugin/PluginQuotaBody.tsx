@@ -1,18 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import type { PluginQuotaState } from '@/types';
+import { formatInstantShort } from '@/utils/quota';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import type { QuotaBodyProps } from '../../types';
 import { formatPluginMetric, getPluginPlanLabel } from './format';
 
-const formatReset = (value: string | undefined): string => {
+const formatReset = (value: string | undefined, locale: string | undefined): string => {
   if (!value) return '-';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? value : formatInstantShort(ms, locale);
 };
 
 export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaState>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const plan = getPluginPlanLabel(quota);
 
   return (
@@ -56,7 +57,9 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
                       <span className={classes.quotaPercent}>
                         {t('plugin_quota.remaining_percent', { percent })}
                       </span>
-                      <span className={classes.quotaReset}>{formatReset(bucket.resetTime)}</span>
+                      <span className={classes.quotaReset}>
+                        {formatReset(bucket.resetTime, i18n.resolvedLanguage)}
+                      </span>
                     </div>
                   </div>
                   <QuotaMeter percent={percent} classes={classes} index={index} />

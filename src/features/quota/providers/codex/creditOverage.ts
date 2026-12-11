@@ -70,19 +70,18 @@ export function resolveCodexCreditOverageState(
  * Knowledge only lives for the session, which rarely crosses midnight, so the date is
  * shown only when it does; the time alone keeps the card row on one line.
  */
-export function formatCodexCreditOverageConfirmedAt(at: number, now: number = Date.now()): string {
+export function formatCodexCreditOverageConfirmedAt(
+  at: number,
+  locale: string | undefined,
+  now: number = Date.now()
+): string {
   const confirmed = new Date(at);
   const current = new Date(now);
   const sameDay =
     confirmed.getFullYear() === current.getFullYear() &&
     confirmed.getMonth() === current.getMonth() &&
     confirmed.getDate() === current.getDate();
-  if (!sameDay) return formatInstantShort(at);
-  return confirmed.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  return formatInstantShort(at, locale, sameDay ? 'time' : 'dateTime');
 }
 
 /**

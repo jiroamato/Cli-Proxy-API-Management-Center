@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useNow } from '@/hooks/useNow';
 import type { ResolvedTheme } from '@/types';
-import { TYPE_COLORS } from '@/utils/quota';
+import { formatInstantShort, TYPE_COLORS } from '@/utils/quota';
 import { DAY_MS } from '@/utils/time/durations';
 import {
   getAuthFileIcon,
@@ -240,17 +240,13 @@ function PoolStats({ view, nowMs }: { view: PoolView; nowMs: number }) {
   const { t, i18n } = useTranslation();
   const labelFor = (key: string) =>
     view.accounts.find((account) => account.key === key)?.label ?? key;
+  const locale = i18n.resolvedLanguage;
   const instant = (atMs: number) =>
-    describeLedgerReset({ resetAtMs: atMs, resetLabel: null }, nowMs, i18n.resolvedLanguage);
+    describeLedgerReset({ resetAtMs: atMs, resetLabel: null }, nowMs, locale);
   // A forecast horizon under two days away needs its time of day to mean anything.
   const notBefore = (untilMs: number) =>
     t('quota_management.pool_not_before', {
-      date: new Intl.DateTimeFormat(
-        i18n.language,
-        untilMs - nowMs < 2 * DAY_MS
-          ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
-          : { month: 'short', day: 'numeric' }
-      ).format(untilMs),
+      date: formatInstantShort(untilMs, locale, untilMs - nowMs < 2 * DAY_MS ? 'dateTime' : 'date'),
     });
 
   const poolEmpty = view.poolEmpty;

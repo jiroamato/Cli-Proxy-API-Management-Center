@@ -41,7 +41,7 @@ describe('Claude reset grant details', () => {
     expect(markup).toContain('class="codexResetCreditRow"');
     expect(markup).toContain(resolveTimeZoneLabel());
     expect(markup).toContain('Launch · 2 / 3 resets remaining');
-    expect(markup).toContain(formatInstantShort(expiry));
+    expect(markup).toContain(formatInstantShort(expiry, 'en'));
     expect(markup).toContain('class="quotaResetRelative"');
     expect(markup).toContain('in 11 days');
   });
@@ -71,7 +71,7 @@ describe('Claude reset grant details', () => {
     const markup = render([
       grant({ paused: true, usableNow: false, endsAt: '2020-01-01T00:00:00Z' }),
     ]);
-    expect(markup).toContain(formatInstantShort(Date.parse('2020-01-01T00:00:00Z')));
+    expect(markup).toContain(formatInstantShort(Date.parse('2020-01-01T00:00:00Z'), 'en'));
     expect(markup).not.toContain('<button');
   });
 

@@ -29,7 +29,7 @@ export function CodexCreditOverageRow({
   name,
   onManage,
 }: CodexCreditOverageRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const state = resolveCodexCreditOverageState(entry);
 
   return (
@@ -43,7 +43,7 @@ export function CodexCreditOverageRow({
           {entry?.status === 'known' && (
             <span className={styles.confirmedAt}>
               {t('codex_quota.credit_overage_confirmed_at', {
-                time: formatCodexCreditOverageConfirmedAt(entry.at),
+                time: formatCodexCreditOverageConfirmedAt(entry.at, i18n.resolvedLanguage),
               })}
             </span>
           )}

@@ -88,12 +88,11 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
   const remaining = clampedUsed === null ? null : Math.max(0, Math.min(100, 100 - clampedUsed));
   const percentLabel = formatXaiPercent(remaining);
   const amountLabel = formatXaiRemainingAmount(billing);
-  const resetLabel = formatQuotaResetTime(billing.billingPeriodEnd);
   // The monthly row is a billing cycle, so it carries no resetAtMs (that field
   // is derived from periodEnd, the weekly quota window). Parse for the
   // countdown; the summary keeps the two periods deliberately distinct.
   const monthlyResetDisplay = buildResetDisplay(
-    resetLabel,
+    null,
     parseIsoToMs(billing.billingPeriodEnd),
     now,
     locale
@@ -113,7 +112,7 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
       ? Math.max(0, Math.min(100, billing.usagePercent))
       : null;
   const weeklyRemaining = weeklyUsed === null ? null : Math.max(0, Math.min(100, 100 - weeklyUsed));
-  const weeklyResetLabel = formatQuotaResetTime(billing.periodEnd);
+  const weeklyResetLabel = formatQuotaResetTime(billing.periodEnd, locale);
   const weeklyResetDisplay = buildResetDisplay(
     weeklyResetLabel === '-' ? null : t('xai_quota.reset_at', { time: weeklyResetLabel }),
     billing.resetAtMs,

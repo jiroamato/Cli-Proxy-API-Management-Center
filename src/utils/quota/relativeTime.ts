@@ -73,20 +73,45 @@ export function formatRelativeInstant(targetMs: number, nowMs: number, locale?: 
   return getRelativeFormatter(locale).format(value, unit);
 }
 
+export type InstantShape = 'dateTime' | 'date' | 'time';
+
+const DATE_PARTS = { month: '2-digit', day: '2-digit' } as const;
+const TIME_PARTS = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+const INSTANT_SHAPES: Record<InstantShape, Intl.DateTimeFormatOptions> = {
+  dateTime: { ...DATE_PARTS, ...TIME_PARTS },
+  date: DATE_PARTS,
+  time: TIME_PARTS,
+};
+
+const instantFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getInstantFormatter(locale: string | undefined, shape: InstantShape) {
+  const key = `${locale ?? ''}|${shape}`;
+  const cached = instantFormatters.get(key);
+  if (cached) return cached;
+
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat(locale, INSTANT_SHAPES[shape]);
+  } catch {
+    formatter = new Intl.DateTimeFormat(undefined, INSTANT_SHAPES[shape]);
+  }
+  instantFormatters.set(key, formatter);
+  return formatter;
+}
+
 /**
- * Absolute instant in the shape every quota row already uses (`MM-DD HH:mm`,
- * browser-local, 24-hour). Kept in one place so the reset labels baked at fetch
- * time and the ones formatted at render time can never drift apart.
+ * Every absolute date and time on the quota page: numeric month and day in the
+ * UI language's order, 24-hour clock, browser time zone. Pass the UI language,
+ * not `undefined`, or the browser locale decides the order instead.
  */
-export function formatInstantShort(ms: number): string {
+export function formatInstantShort(
+  ms: number,
+  locale: string | undefined,
+  shape: InstantShape = 'dateTime'
+): string {
   if (!Number.isFinite(ms)) return '-';
-  return new Date(ms).toLocaleString(undefined, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  return getInstantFormatter(locale, shape).format(ms);
 }
 
 export interface ResetDisplay {
@@ -96,14 +121,11 @@ export interface ResetDisplay {
 }
 
 /**
- * Pair an already-formatted absolute label with a freshly computed relative one.
+ * Pair an absolute label with a freshly computed relative one.
  *
- * The absolute label wins when present because providers bake it at fetch time
- * and some of them cannot be reproduced at render (`formatCodexResetLabel`
- * resolves `reset_after_seconds` against the fetch-time clock). The instant is
- * only used for the relative half, and its absence degrades to exactly the
- * pre-existing rendering — which is what a store entry cached by an older
- * build, with no `resetAtMs` field, will hit.
+ * A label wins over the instant for the absolute half, so pass one only when
+ * there is no instant or when it wraps the date in copy (xAI's "Resets …").
+ * A label formatted at fetch time would not follow the UI language.
  *
  * Returns null when there is nothing worth rendering at all.
  */
@@ -120,7 +142,7 @@ export function buildResetDisplay(
   if (absolute === null && usableMs === null) return null;
 
   return {
-    absolute: absolute ?? formatInstantShort(usableMs as number),
+    absolute: absolute ?? formatInstantShort(usableMs as number, locale),
     relative: usableMs === null ? null : formatRelativeInstant(usableMs, nowMs, locale),
   };
 }

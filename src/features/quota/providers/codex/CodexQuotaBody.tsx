@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CodexQuotaState } from '@/types';
-import { buildResetDisplay, formatInstantShort, parseIsoToMs, resolveResetMs } from '@/utils/quota';
+import { buildResetDisplay, parseIsoToMs, resolveResetMs } from '@/utils/quota';
 import { resolveTimeZoneLabel } from '@/utils/time/timezone';
 import { formatDateTimeValue } from '@/utils/format';
 import { useNow } from '@/hooks/useNow';
@@ -110,7 +110,7 @@ export function CodexQuotaBody({
           {rateLimitResetCredits.map((credit, index) => {
             const expiresAtMs = parseIsoToMs(credit.expiresAt);
             const expiresDisplay = buildResetDisplay(
-              expiresAtMs === null ? credit.expiresAt : formatInstantShort(expiresAtMs),
+              expiresAtMs === null ? credit.expiresAt : null,
               expiresAtMs,
               now,
               locale
@@ -160,7 +160,12 @@ export function CodexQuotaBody({
           const windowLabel = window.labelKey
             ? t(window.labelKey, window.labelParams as Record<string, string | number>)
             : window.label;
-          const resetDisplay = buildResetDisplay(window.resetLabel, window.resetAtMs, now, locale);
+          const resetDisplay = buildResetDisplay(
+            window.resetAtMs == null ? window.resetLabel : null,
+            window.resetAtMs,
+            now,
+            locale
+          );
 
           const soon = window.id === soonestRowId;
 

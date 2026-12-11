@@ -6,7 +6,7 @@ import { QuotaTimeline } from '../src/features/quota/components/QuotaTimeline';
 import { describeLedgerReset, maskEmails } from '../src/features/quota/ledger/model';
 import type { QuotaFileEntry } from '../src/features/quota/logic';
 import { readDevinQuotaResponse } from '../src/services/api/devinQuota';
-import { buildKimiQuotaRows } from '../src/utils/quota';
+import { buildKimiQuotaRows, formatInstantShort } from '../src/utils/quota';
 import { getQuotaDisplayName } from '../src/utils/quota/identity';
 
 const entries: QuotaFileEntry[] = [
@@ -151,7 +151,9 @@ describe('QuotaTimeline rendering', () => {
     );
 
     expect(markup).toContain('role="img"');
-    expect(markup).toContain('08/03 12:00');
+    expect(markup).toContain(
+      formatInstantShort(Date.parse('2026-08-03T12:00:00Z'), i18n.resolvedLanguage)
+    );
   });
 
   test('stays hidden before any credential exposes a usable quota window', () => {

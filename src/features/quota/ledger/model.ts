@@ -655,7 +655,7 @@ export function describeLedgerReset(
   if (metric.resetAtMs !== null) {
     return {
       relative: formatRelativeInstant(metric.resetAtMs, nowMs, locale),
-      absolute: formatInstantShort(metric.resetAtMs),
+      absolute: formatInstantShort(metric.resetAtMs, locale),
     };
   }
   if (metric.resetLabel) return { relative: null, absolute: metric.resetLabel };

@@ -457,6 +457,7 @@ describe('Codex credit overage presentation', () => {
 
     const sameDay = formatCodexCreditOverageConfirmedAt(
       confirmed,
+      'en',
       new Date(2026, 10, 8, 23, 0).getTime()
     );
     expect(sameDay).toMatch(/18\D?49/);
@@ -464,6 +465,7 @@ describe('Codex credit overage presentation', () => {
 
     const nextDay = formatCodexCreditOverageConfirmedAt(
       confirmed,
+      'en',
       new Date(2026, 10, 9, 0, 5).getTime()
     );
     expect(nextDay).toMatch(/11\D08|08\D11/);

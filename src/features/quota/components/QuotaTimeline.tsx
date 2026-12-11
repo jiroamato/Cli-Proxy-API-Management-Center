@@ -15,7 +15,7 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
+import { formatInstantShort, formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { useNow } from '@/hooks/useNow';
 import { InfoTip } from '@/components/ui/Tooltip';
@@ -36,16 +36,6 @@ import { resolveAntigravityGroupLabelKey } from '../providers/antigravity/labels
 import styles from './QuotaTimeline.module.scss';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
-
-const pad = (value: number) => String(value).padStart(2, '0');
-const formatDay = (ms: number) => {
-  const d = new Date(ms);
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-};
-const formatTime = (ms: number) => {
-  const d = new Date(ms);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
 export interface QuotaTimelineProps {
   entries: QuotaFileEntry[];
@@ -74,7 +64,8 @@ export function QuotaTimeline({
   initialMode = 'weekly',
   initialOffset = 0,
 }: QuotaTimelineProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage;
   const [mode, setMode] = useState<TimelineMode>(initialMode);
   const [offset, setOffset] = useState(initialOffset);
 
@@ -90,7 +81,8 @@ export function QuotaTimeline({
   // This button doubles as the selected-period indicator and the shortcut back
   // to the current period. Keeping its visible text hard-coded to "Today" made
   // successful previous/next navigation look as though the date never changed.
-  const navigationLabel = offset === 0 ? todayLabel : formatDay(span.startMs);
+  const navigationLabel =
+    offset === 0 ? todayLabel : formatInstantShort(span.startMs, locale, 'date');
 
   const laneInputs = useMemo(
     () =>
@@ -149,10 +141,10 @@ export function QuotaTimeline({
         weekday: t(`quota_management.weekday_${WEEKDAY_KEYS[date.getDay()]}`, {
           defaultValue: WEEKDAY_KEYS[date.getDay()],
         }),
-        label: isDayStart ? formatDay(at) : `${pad(date.getHours())}:00`,
+        label: formatInstantShort(at, locale, isDayStart ? 'date' : 'time'),
       };
     });
-  }, [mode, span, now, t]);
+  }, [mode, span, now, t, locale]);
 
   // Only draw the marker when the current moment is actually on screen.
   const nowPercent =
@@ -184,7 +176,8 @@ export function QuotaTimeline({
             {lanes.length > 0 && <InfoTip content={chartNote} label={windowsTitle} />}
           </div>
           <p className={styles.range}>
-            {formatDay(span.startMs)} – {formatDay(span.endMs - 1)}
+            {formatInstantShort(span.startMs, locale, 'date')} –{' '}
+            {formatInstantShort(span.endMs - 1, locale, 'date')}
             {' · '}
             {mode === 'weekly'
               ? t('quota_management.windows_span_weekly', { defaultValue: 'two weeks' })
@@ -335,6 +328,7 @@ interface LaneProps {
 
 function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneProps) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage;
 
   const windows = useMemo(
     () => projectLane(lane, span.startMs, span.endMs, now, mode),
@@ -409,19 +403,21 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
             // A label needs room to read; below that the bar speaks for itself
             // and the detail lives in the tooltip.
             const showLabel = window.widthPercent > (mode === 'session' ? 4.5 : 9);
-            const endText =
-              mode === 'session'
-                ? formatTime(window.endMs)
-                : `${formatDay(window.endMs)} ${formatTime(window.endMs)}`;
+            const endText = formatInstantShort(
+              window.endMs,
+              locale,
+              mode === 'session' ? 'time' : 'dateTime'
+            );
 
             return (
               <div
                 key={window.startMs}
                 className={`${styles.window} ${styles[`window${capitalize(window.state)}`]}`}
                 style={{ left: `${window.leftPercent}%`, width: `${window.widthPercent}%` }}
-                title={`${lane.displayName}\n${formatDay(window.startMs)} ${formatTime(
-                  window.startMs
-                )} → ${formatDay(window.endMs)} ${formatTime(window.endMs)}${
+                title={`${lane.displayName}\n${formatInstantShort(
+                  window.startMs,
+                  locale
+                )} → ${formatInstantShort(window.endMs, locale)}${
                   window.remaining !== null ? `\n${window.remaining}% remaining` : ''
                 }`}
               >
@@ -454,10 +450,10 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
           const title = [
             t('quota_management.windows_reset_credit', { defaultValue: 'Manual reset' }),
             credit.grantedAtMs !== null
-              ? `${grantedLabel}: ${formatDay(credit.grantedAtMs)} ${formatTime(credit.grantedAtMs)}`
+              ? `${grantedLabel}: ${formatInstantShort(credit.grantedAtMs, locale)}`
               : null,
-            `${expiresLabel}: ${formatDay(credit.expiresAtMs)} ${formatTime(credit.expiresAtMs)}`,
-            formatRelativeInstant(credit.expiresAtMs, now, i18n.resolvedLanguage),
+            `${expiresLabel}: ${formatInstantShort(credit.expiresAtMs, locale)}`,
+            formatRelativeInstant(credit.expiresAtMs, now, locale),
           ]
             .filter((line): line is string => line !== null)
             .join('\n');
