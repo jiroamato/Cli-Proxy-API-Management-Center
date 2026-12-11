@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
 import { QuotaTimeline } from '../src/features/quota/components/QuotaTimeline';
-import { maskEmails } from '../src/features/quota/ledger/model';
+import { describeLedgerReset, maskEmails } from '../src/features/quota/ledger/model';
 import type { QuotaFileEntry } from '../src/features/quota/logic';
 import { readDevinQuotaResponse } from '../src/services/api/devinQuota';
 import { buildKimiQuotaRows } from '../src/utils/quota';
@@ -215,6 +215,25 @@ describe('QuotaTimeline credential names', () => {
 
   test('shows the Devin account email once emails are revealed', () => {
     expect(render(true)).toContain('devin-dave.json · dave@example.com');
+  });
+});
+
+describe('QuotaTimeline dates', () => {
+  test.each(['en', 'zh-CN'])('write a reset the way the ledger does in %s', async (language) => {
+    await i18n.changeLanguage(language);
+    const resetAtMs = new Date(2026, 7, 1, 12).getTime();
+    const markup = renderToStaticMarkup(
+      createElement(QuotaTimeline, {
+        ...baseProps,
+        quotaFor: () => ({
+          status: 'success',
+          windows: [{ label: '7-day', usedPercent: 25, resetAtMs, periodHours: 168 }],
+        }),
+      })
+    );
+
+    const ledger = describeLedgerReset({ resetAtMs, resetLabel: null }, baseProps.now, language);
+    expect(markup).toContain(`75% · ${ledger?.absolute}`);
   });
 });
 
