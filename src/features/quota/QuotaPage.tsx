@@ -352,6 +352,7 @@ export function QuotaPage() {
     [pageItems]
   );
 
+  /** 文件名承载邮箱：默认打码；Devin 的身份后缀同样经过打码。 */
   const displayNameFor = useCallback(
     (entry: QuotaFileEntry): string => {
       const name = getQuotaDisplayName(entry.file);

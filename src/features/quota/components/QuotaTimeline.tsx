@@ -49,6 +49,11 @@ const formatTime = (ms: number) => {
 
 export interface QuotaTimelineProps {
   entries: QuotaFileEntry[];
+  /**
+   * Quota state for an entry. An entry carries only the file and its provider —
+   * loaded quota lives in the store — so the lookup is injected rather than read
+   * off the entry, and lanes see exactly what the cards see.
+   */
   quotaFor: (entry: QuotaFileEntry) => QuotaCardState | undefined;
   displayNameFor: (entry: QuotaFileEntry) => string;
   resolvedTheme: ResolvedTheme;
