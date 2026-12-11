@@ -352,16 +352,11 @@ export function QuotaPage() {
     [pageItems]
   );
 
-  /** 文件名承载邮箱：默认打码；Devin 的身份后缀同样经过打码。 */
   const displayNameFor = useCallback(
     (entry: QuotaFileEntry): string => {
       const name = getQuotaDisplayName(entry.file);
       return showEmails ? name : maskEmails(name);
     },
-    [showEmails]
-  );
-  const timelineDisplayNameFor = useCallback(
-    (name: string) => (showEmails ? name : maskEmails(name)),
     [showEmails]
   );
 
@@ -694,7 +689,7 @@ export function QuotaPage() {
         <QuotaTimeline
           entries={pageItems}
           quotaFor={getQuota}
-          displayNameFor={timelineDisplayNameFor}
+          displayNameFor={displayNameFor}
           resolvedTheme={resolvedTheme}
         />
       </section>

@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
-import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
+import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { useNow } from '@/hooks/useNow';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme, ThemeColors } from '@/types';
@@ -49,13 +49,8 @@ const formatTime = (ms: number) => {
 
 export interface QuotaTimelineProps {
   entries: QuotaFileEntry[];
-  /**
-   * Quota state for an entry. An entry carries only the file and its provider —
-   * loaded quota lives in the store — so the lookup is injected rather than read
-   * off the entry, and lanes see exactly what the cards see.
-   */
   quotaFor: (entry: QuotaFileEntry) => QuotaCardState | undefined;
-  displayNameFor: (name: string) => string;
+  displayNameFor: (entry: QuotaFileEntry) => string;
   resolvedTheme: ResolvedTheme;
   /** Injectable for tests/screenshots; defaults to the real clock. */
   now?: number;
@@ -96,10 +91,7 @@ export function QuotaTimeline({
     () =>
       entries.map((entry) => ({
         name: getQuotaCacheKey(entry.file),
-        displayName:
-          entry.type === 'devin'
-            ? getQuotaDisplayName(entry.file)
-            : displayNameFor(entry.file.name),
+        displayName: displayNameFor(entry),
         provider: entry.type,
         quota: quotaFor(entry),
       })),
