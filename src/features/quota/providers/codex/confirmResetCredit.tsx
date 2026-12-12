@@ -33,7 +33,6 @@ export function confirmResetCredit(
         onSelect={(creditId) => {
           selectedId = creditId;
         }}
-        t={t}
       />
     ),
     confirmText: t('codex_quota.reset_confirm_button'),

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatInstantShort } from '@/utils/quota';
 import { DAY_MS } from '@/utils/time/durations';
 import { lineValueAt, type PoolPoint } from '../quotaPoolModel';
 import styles from './QuotaPool.module.scss';
@@ -89,23 +90,7 @@ export function QuotaPoolChart({
   }, [recorded, projected, startMs, span, capacity]);
 
   const ticks = useMemo(() => timeTicks(startMs, endMs), [startMs, endMs]);
-  const dayFormat = useMemo(
-    () => new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' }),
-    [i18n.language]
-  );
-  const hourFormat = useMemo(
-    () => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }),
-    [i18n.language]
-  );
-  const hoverFormat = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        weekday: 'short',
-        hour: 'numeric',
-        minute: '2-digit',
-      }),
-    [i18n.language]
-  );
+  const locale = i18n.resolvedLanguage;
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -209,7 +194,7 @@ export function QuotaPoolChart({
               style={{ left: `${xPercent(hover.atMs)}%` }}
               aria-hidden="true"
             >
-              {hoverFormat.format(hover.atMs)}
+              {formatInstantShort(hover.atMs, locale)}
               {' · '}
               {t(
                 hover.isRecorded
@@ -228,7 +213,7 @@ export function QuotaPoolChart({
             className={index % 2 === 1 ? styles.xLabelMinor : undefined}
             style={{ left: `${xPercent(tick.atMs)}%` }}
           >
-            {tick.dayStart ? dayFormat.format(tick.atMs) : hourFormat.format(tick.atMs)}
+            {formatInstantShort(tick.atMs, locale, tick.dayStart ? 'date' : 'time')}
           </span>
         ))}
       </div>

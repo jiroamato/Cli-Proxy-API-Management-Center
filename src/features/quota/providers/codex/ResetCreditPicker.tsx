@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { FieldLabel } from '@/components/ui/FieldLabel';
-import { formatDateTimeValue } from '@/utils/format';
+import { formatInstantShort } from '@/utils/quota';
 import type { selectableResetCredits } from '@/utils/quota/resetCredits';
 import styles from './ResetCreditPicker.module.scss';
 
@@ -12,7 +12,6 @@ interface ResetCreditPickerProps {
   options: readonly ResetCreditOption[];
   defaultId: string;
   onSelect: (creditId: string) => void;
-  t: TFunction;
 }
 
 /** Earliest expiry first and preselected; the original reset number stays as the row name. */
@@ -21,8 +20,8 @@ export function ResetCreditPicker({
   options,
   defaultId,
   onSelect,
-  t,
 }: ResetCreditPickerProps) {
+  const { t, i18n } = useTranslation();
   const id = useId();
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
@@ -42,7 +41,7 @@ export function ResetCreditPicker({
         aria-describedby={hintId}
         className={styles.list}
       >
-        {options.map(({ id: creditId, index, expiresAt }) => (
+        {options.map(({ id: creditId, index, expiresAt, expiresAtMs }) => (
           <label key={index} className={styles.option}>
             <input
               type="radio"
@@ -56,7 +55,7 @@ export function ResetCreditPicker({
               {t('codex_quota.reset_credit_number', { index: index + 1 })}
             </span>
             <time className={styles.expiry} dateTime={expiresAt}>
-              {formatDateTimeValue(expiresAt)}
+              {formatInstantShort(expiresAtMs, i18n.resolvedLanguage)}
             </time>
           </label>
         ))}

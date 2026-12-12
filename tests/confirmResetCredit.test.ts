@@ -1,11 +1,13 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import i18next from 'i18next';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
 import { confirmResetCredit } from '@/features/quota/providers/codex/confirmResetCredit';
 import en from '@/i18n/locales/en.json';
 import { useNotificationStore } from '@/stores/useNotificationStore';
 import type { CodexQuotaState } from '@/types';
-import { formatDateTimeValue } from '@/utils/format';
+import { formatInstantShort } from '@/utils/quota';
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
@@ -32,10 +34,10 @@ function openConfirmation() {
 
 test('defaults to earliest expiry while retaining the original reset numbers', async () => {
   const { redeem, options } = openConfirmation();
-  const markup = renderToStaticMarkup(options.message);
+  const markup = renderToStaticMarkup(createElement(I18nextProvider, { i18n }, options.message));
   expect(markup).toContain('role="radiogroup"');
   expect(markup).toContain('Choose a manual reset');
-  expect(markup).toContain(formatDateTimeValue(firstExpiry));
+  expect(markup).toContain(formatInstantShort(Date.parse(firstExpiry), 'en'));
   // The explanation is carried by the InfoTip, not shown as page text.
   expect(markup).toMatch(/<span id="[^"]+" hidden="">Consumes the selected manual reset/);
   expect(markup).toContain('aria-describedby');
