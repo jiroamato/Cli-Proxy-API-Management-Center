@@ -17,6 +17,7 @@ import {
   type UsageRange,
   type UsageRangeId,
 } from '../logic';
+import { startRecording } from '../recordingStart';
 import { buildTurnFigures, type TurnFigures, type TurnsSource } from '../turns';
 
 /** Enough groups for any breakdown tab; the UI folds the tail itself. */
@@ -26,8 +27,6 @@ export type UsageDashboardStatus = 'loading' | 'ready' | 'disabled' | 'error';
 
 /** Derives the settings to save from the latest saved ones. */
 export type UsageSettingsUpdate = (current: UsageSettings) => UsageSettings;
-
-export type RecordingStart = 'live' | 'not_started' | 'connection_changed';
 
 export interface UsageDashboardData {
   range: UsageRange;
@@ -166,20 +165,7 @@ export function useUsageDashboard(rangeId: UsageRangeId) {
     [refresh]
   );
 
-  const enableRecording = useCallback(async (): Promise<RecordingStart> => {
-    const connection = apiClient.getConnectionRevision();
-    const isCurrent = () => connection === apiClient.getConnectionRevision();
-    try {
-      const live = await usageStatsApi.enableRecording();
-      if (!isCurrent()) return 'connection_changed';
-      await refresh();
-      if (!isCurrent()) return 'connection_changed';
-      return live ? 'live' : 'not_started';
-    } catch (enableError) {
-      if (isCurrent()) throw enableError;
-      return 'connection_changed';
-    }
-  }, [refresh]);
+  const enableRecording = useCallback(() => startRecording(refresh), [refresh]);
 
   return { status, data, error, refreshing, refresh, updateSettings, enableRecording };
 }
