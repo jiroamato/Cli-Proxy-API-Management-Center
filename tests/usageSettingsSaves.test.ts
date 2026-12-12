@@ -154,6 +154,14 @@ test('turning on recording that finishes after the connection changed reports an
   expect(flow.requests).not.toContain(2);
 });
 
+test('turning on recording that has not started on its own connection says so', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  flow.finishRecording(false);
+  await expect(turningOn).resolves.toBe('not_started');
+});
+
 test('turning on recording that fails on its own connection still rejects', async () => {
   const flow = await openDashboardOnServerA();
   const turningOn = flow.turnOnRecording();
