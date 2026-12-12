@@ -12,6 +12,8 @@ const cases: { zone: string; date: number[]; hours: number; startHour?: number }
   { zone: 'America/Santiago', date: [2026, 8, 6], hours: 23, startHour: 1 },
 ];
 
+// One child per zone: TZ is fixed at process start and Intl formatters are cached, so zones
+// cannot share a process.
 const renders = Object.fromEntries(
   await Promise.all(
     [...new Set(cases.map((c) => c.zone))].map(async (zone) => {
