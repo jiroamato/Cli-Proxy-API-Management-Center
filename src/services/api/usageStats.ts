@@ -290,11 +290,8 @@ export const usageStatsApi = {
   },
 
   /**
-   * Turns on usage recording (the `usage-statistics-enabled` config flag) and
-   * resolves to whether it went live. The server applies the flag on a config
-   * reload that finishes after the PUT returns, so an immediate read would
-   * still get 409. Once the connection changes, it stops reading and resolves
-   * to false.
+   * The server applies the flag on a config reload that finishes after the PUT
+   * returns, so an immediate read would still get 409.
    */
   enableRecording: async (): Promise<boolean> => {
     const connection = apiClient.getConnectionRevision();
