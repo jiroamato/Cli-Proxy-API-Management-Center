@@ -21,7 +21,7 @@ import {
   PluginProviderLogos,
 } from '@/features/plugins/providerLogos';
 import { MainRoutes } from '@/router/MainRoutes';
-import { authFilesApi, pluginsApi } from '@/services/api';
+import { apiClient, authFilesApi, pluginsApi } from '@/services/api';
 import {
   IconSidebarAuthFiles,
   IconSidebarConfig,
@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/icons';
 import { LOGO_SVG } from '@/assets/logo';
 import {
+  useAuthFilesCountStore,
   useAuthStore,
   useLoginTransitionStore,
   useConfigStore,
@@ -338,7 +339,12 @@ export function MainLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
+  const authFilesCountSnapshot = useAuthFilesCountStore((state) => state.snapshot);
+  const authFilesCount =
+    connectionStatus === 'connected' &&
+    authFilesCountSnapshot?.connectionRevision === apiClient.getConnectionRevision()
+      ? authFilesCountSnapshot.count
+      : null;
   const [railTooltip, setRailTooltip] = useState<{
     targetID: string;
     label: string;
@@ -363,7 +369,6 @@ export function MainLayout() {
     () => new Set()
   );
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const authFilesCountRequestRef = useRef(0);
   const railTooltipRef = useRef<HTMLDivElement | null>(null);
   const focusedRailItemRef = useRef<HTMLElement | null>(null);
   const languageMenuRef = useRef<HTMLDivElement | null>(null);
@@ -527,20 +532,8 @@ export function MainLayout() {
   }, [apiBase, connectionStatus, supportsPlugin]);
 
   const loadAuthFilesCount = useCallback(async () => {
-    const requestID = ++authFilesCountRequestRef.current;
-    if (connectionStatus !== 'connected') {
-      setAuthFilesCount(null);
-      return;
-    }
-
-    try {
-      const response = await authFilesApi.list();
-      if (requestID !== authFilesCountRequestRef.current) return;
-      setAuthFilesCount(Array.isArray(response?.files) ? response.files.length : null);
-    } catch {
-      if (requestID !== authFilesCountRequestRef.current) return;
-      setAuthFilesCount(null);
-    }
+    if (connectionStatus !== 'connected') return;
+    await authFilesApi.list().catch(() => {});
   }, [connectionStatus]);
 
   useEffect(() => {
@@ -554,7 +547,6 @@ export function MainLayout() {
 
     return () => {
       pluginRequestRef.current += 1;
-      authFilesCountRequestRef.current += 1;
       window.clearTimeout(timer);
       window.removeEventListener(PLUGIN_RESOURCES_REFRESH_EVENT, loadPluginResources);
       window.removeEventListener(AUTH_FILES_CHANGED_EVENT, loadAuthFilesCount);
