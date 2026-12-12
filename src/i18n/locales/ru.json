@@ -698,8 +698,7 @@
     "weekly_limit": "Недельный лимит",
     "monthly_limit": "Месячный лимит",
     "limit_window": "Лимит {{duration}}",
-    "limit_index": "Лимит #{{index}}",
-    "reset_hint": "сброс через {{hint}}"
+    "limit_index": "Лимит #{{index}}"
   },
   "xai_quota": {
     "title": "Квота Grok",

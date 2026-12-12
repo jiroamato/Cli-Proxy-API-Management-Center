@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { KimiQuotaState } from '@/types';
-import { buildResetDisplay, formatKimiResetHint } from '@/utils/quota';
+import { buildResetDisplay } from '@/utils/quota';
 import { useNow } from '@/hooks/useNow';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
@@ -48,12 +48,7 @@ export function KimiQuotaBody({ quota, classes }: QuotaBodyProps<KimiQuotaState>
         const rowLabel = row.labelKey
           ? t(row.labelKey, (row.labelParams ?? {}) as Record<string, string | number>)
           : (row.label ?? '');
-        const resetDisplay = buildResetDisplay(
-          row.resetAtMs == null ? formatKimiResetHint(t, row.resetHint) : null,
-          row.resetAtMs,
-          now,
-          i18n.resolvedLanguage
-        );
+        const resetDisplay = buildResetDisplay(row.resetAtMs, now, i18n.resolvedLanguage);
         const soon = row.id === soonestRowId;
 
         return (

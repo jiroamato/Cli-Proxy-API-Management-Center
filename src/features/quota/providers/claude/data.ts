@@ -25,7 +25,6 @@ import {
   normalizeNumberValue,
   normalizeStringValue,
   parseClaudeUsagePayload,
-  formatQuotaResetTime,
   resolveResetMs,
   createStatusError,
   isClaudeFile,
@@ -87,20 +86,17 @@ export const buildClaudeQuotaWindows = (
         label: t('claude_quota.cloud_session_credits'),
         labelKey: 'claude_quota.cloud_session_credits',
         usedPercent: normalizeNumberValue(typedWindow.utilization),
-        resetLabel: formatQuotaResetTime(typedWindow.resets_at ?? undefined),
         resetAtMs: resolveResetMs([typedWindow.resets_at]),
         periodHours: null,
       });
       continue;
     }
     const usedPercent = normalizeNumberValue(typedWindow.utilization);
-    const resetLabel = formatQuotaResetTime(typedWindow.resets_at ?? undefined);
     windows.push({
       id,
       label: t(labelKey),
       labelKey,
       usedPercent,
-      resetLabel,
       // Claude states the period nowhere in the payload, so it comes from the
       // key: `five_hour` is the rolling window, everything else is weekly.
       resetAtMs: resolveResetMs([typedWindow.resets_at]),
@@ -116,7 +112,6 @@ export const buildClaudeQuotaWindows = (
         label: t('claude_quota.seven_day_fable'),
         labelKey: 'claude_quota.seven_day_fable',
         usedPercent,
-        resetLabel: formatQuotaResetTime(fableLimit.resets_at ?? undefined),
         // `weekly_scoped` is a 7-day window by definition, so the timeline can
         // place this row alongside the ones derived from the named keys.
         resetAtMs: resolveResetMs([fableLimit.resets_at]),

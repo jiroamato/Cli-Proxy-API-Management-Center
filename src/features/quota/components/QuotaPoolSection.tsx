@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useNow } from '@/hooks/useNow';
 import type { ResolvedTheme } from '@/types';
-import { formatInstantShort, TYPE_COLORS } from '@/utils/quota';
+import { buildResetDisplay, formatInstantShort, TYPE_COLORS } from '@/utils/quota';
 import { DAY_MS } from '@/utils/time/durations';
 import {
   getAuthFileIcon,
@@ -21,7 +21,6 @@ import {
 } from '@/features/authFiles/constants';
 import { POOL_RANGE_IDS, POOL_RANGE_MS, type PoolRangeId } from '../constants';
 import type { QuotaSamplesStatus } from '../hooks/useQuotaPools';
-import { describeLedgerReset } from '../ledger/model';
 import {
   buildPoolView,
   windowLabelKey,
@@ -241,8 +240,7 @@ function PoolStats({ view, nowMs }: { view: PoolView; nowMs: number }) {
   const labelFor = (key: string) =>
     view.accounts.find((account) => account.key === key)?.label ?? key;
   const locale = i18n.resolvedLanguage;
-  const instant = (atMs: number) =>
-    describeLedgerReset({ resetAtMs: atMs, resetLabel: null }, nowMs, locale);
+  const instant = (atMs: number) => buildResetDisplay(atMs, nowMs, locale);
   // A forecast horizon under two days away needs its time of day to mean anything.
   const notBefore = (untilMs: number) =>
     t('quota_management.pool_not_before', {

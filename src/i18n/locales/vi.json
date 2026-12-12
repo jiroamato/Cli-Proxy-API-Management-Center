@@ -638,7 +638,6 @@
     "weekly_limit": "Giới hạn tuần",
     "limit_window": "Giới hạn {{duration}}",
     "limit_index": "Giới hạn #{{index}}",
-    "reset_hint": "đặt lại sau {{hint}}",
     "domain_unavailable": "Không thể đọc miền của credential Kimi. Cần có file xác thực hợp lệ và có thể tải xuống.",
     "stale_request": "Kết nối hoặc credential đã thay đổi. Vui lòng thử lại.",
     "monthly_limit": "Giới hạn tháng"

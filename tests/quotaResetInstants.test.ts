@@ -44,6 +44,11 @@ describe('parseUnixToMs', () => {
     expect(parseUnixToMs('soon')).toBeNull();
     expect(parseUnixToMs(null)).toBeNull();
   });
+
+  test('rejects values past the last representable date, such as nanoseconds', () => {
+    expect(parseUnixToMs(1_797_305_738_000_000_000)).toBeNull();
+    expect(resolveResetMs([1_797_305_738_000_000_000])).toBeNull();
+  });
 });
 
 describe('parseOffsetSecondsToMs', () => {

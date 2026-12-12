@@ -68,7 +68,11 @@ function getRelativeFormatter(locale?: string): Intl.RelativeTimeFormat {
 }
 
 /** Localized relative phrase, e.g. `in 11 days` / `11 天后` / `11 days ago`. */
-export function formatRelativeInstant(targetMs: number, nowMs: number, locale?: string): string {
+export function formatRelativeInstant(
+  targetMs: number,
+  nowMs: number,
+  locale: string | undefined
+): string {
   const { value, unit } = relativeTimeParts(targetMs, nowMs);
   return getRelativeFormatter(locale).format(value, unit);
 }
@@ -116,17 +120,13 @@ export interface ResetDisplay {
 }
 
 export function buildResetDisplay(
-  fallbackLabel: string | undefined | null,
   atMs: number | undefined | null,
   nowMs: number,
-  locale?: string
+  locale: string | undefined
 ): ResetDisplay | null {
-  if (typeof atMs === 'number' && Number.isFinite(atMs)) {
-    return {
-      absolute: formatInstantShort(atMs, locale),
-      relative: formatRelativeInstant(atMs, nowMs, locale),
-    };
-  }
-  const label = fallbackLabel?.trim();
-  return label && label !== '-' ? { absolute: label, relative: null } : null;
+  if (typeof atMs !== 'number' || !Number.isFinite(atMs)) return null;
+  return {
+    absolute: formatInstantShort(atMs, locale),
+    relative: formatRelativeInstant(atMs, nowMs, locale),
+  };
 }

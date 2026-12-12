@@ -692,8 +692,7 @@
     "weekly_limit": "週限額",
     "monthly_limit": "月限額",
     "limit_window": "{{duration}} 限額",
-    "limit_index": "限額 #{{index}}",
-    "reset_hint": "{{hint}} 後重置"
+    "limit_index": "限額 #{{index}}"
   },
   "xai_quota": {
     "title": "Grok 配額",

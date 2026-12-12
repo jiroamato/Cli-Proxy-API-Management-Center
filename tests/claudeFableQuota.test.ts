@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import type { TFunction } from 'i18next';
 import { buildClaudeQuotaWindows } from '@/features/quota/providers/claude/data';
 import type { ClaudeUsagePayload } from '@/types';
-import { formatQuotaResetTime } from '@/utils/quota';
 
 const t = ((key: string) => key) as TFunction;
 const modernReset = '2026-07-27T10:00:00.000000+00:00';
@@ -32,7 +31,6 @@ describe('Claude Fable quota', () => {
         label: 'claude_quota.seven_day_fable',
         labelKey: 'claude_quota.seven_day_fable',
         usedPercent: 64,
-        resetLabel: formatQuotaResetTime(modernReset),
         resetAtMs: Date.parse(modernReset),
         periodHours: 24 * 7,
       },
@@ -64,7 +62,6 @@ describe('Claude Fable quota', () => {
         label: 'claude_quota.cloud_session_credits',
         labelKey: 'claude_quota.cloud_session_credits',
         usedPercent: 5.043595,
-        resetLabel: formatQuotaResetTime(reset),
         resetAtMs: Date.parse(reset),
         periodHours: null,
       },
@@ -152,7 +149,6 @@ describe('Claude Fable quota', () => {
         label: 'claude_quota.seven_day_fable',
         labelKey: 'claude_quota.seven_day_fable',
         usedPercent: 41,
-        resetLabel: formatQuotaResetTime(legacyReset),
         resetAtMs: Date.parse(legacyReset),
         periodHours: 24 * 7,
       },
@@ -190,7 +186,6 @@ describe('Claude Fable quota', () => {
     expect(windows[0]).toMatchObject({
       id: 'seven-day-fable',
       usedPercent: 64,
-      resetLabel: formatQuotaResetTime(modernReset),
     });
   });
 
@@ -223,7 +218,6 @@ describe('Claude Fable quota', () => {
         label: 'claude_quota.seven_day_fable',
         labelKey: 'claude_quota.seven_day_fable',
         usedPercent: 64,
-        resetLabel: formatQuotaResetTime(modernReset),
         resetAtMs: Date.parse(modernReset),
         periodHours: 24 * 7,
       },

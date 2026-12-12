@@ -22,12 +22,7 @@ import type {
   XaiQuotaState,
 } from '@/types';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
-import {
-  formatInstantShort,
-  formatRelativeInstant,
-  parseIsoToMs,
-  resolveResetMs,
-} from '@/utils/quota';
+import { parseIsoToMs, resolveResetMs } from '@/utils/quota';
 import type { QuotaCardState } from '../providers';
 import type { QuotaProviderType } from '../providers/types';
 import {
@@ -56,8 +51,6 @@ export interface LedgerMetric {
   /** Remaining capacity 0-100; null when the provider reports no usable number. */
   remainingPercent: number | null;
   resetAtMs: number | null;
-  /** Provider-baked reset label, used only when no instant is available. */
-  resetLabel: string | null;
   /** Window length in hours; null when unknown. */
   periodHours: number | null;
 }
@@ -110,11 +103,6 @@ const remainingFromUsed = (used: number | null | undefined): number | null =>
 
 const usableMs = (value: number | null | undefined): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
-
-const usableLabel = (value: string | null | undefined): string | null => {
-  const trimmed = typeof value === 'string' ? value.trim() : '';
-  return trimmed && trimmed !== '-' ? trimmed : null;
-};
 
 const formatUsdFromCents = (cents: number | null): string => {
   if (cents === null) return '--';
@@ -198,7 +186,6 @@ const buildClaude = (quota: ClaudeQuotaState, t: TFunction): LedgerCredential =>
         label: window.labelKey ? t(window.labelKey) : window.label,
         remainingPercent: remainingFromUsed(window.usedPercent),
         resetAtMs: usableMs(window.resetAtMs),
-        resetLabel: usableLabel(window.resetLabel),
         periodHours: window.periodHours ?? null,
       }))
     ),
@@ -247,7 +234,6 @@ const buildCodex = (quota: CodexQuotaState, t: TFunction): LedgerCredential => {
         : window.label,
       remainingPercent: remainingFromUsed(window.usedPercent),
       resetAtMs: usableMs(window.resetAtMs),
-      resetLabel: usableLabel(window.resetLabel),
       periodHours: window.periodHours ?? null,
     })),
   };
@@ -281,7 +267,6 @@ const buildXai = (quota: XaiQuotaState, t: TFunction): LedgerCredential | null =
       label: t('xai_quota.weekly_limit'),
       remainingPercent: remainingFromUsed(billing.usagePercent),
       resetAtMs: usableMs(billing.resetAtMs),
-      resetLabel: null,
       periodHours: billing.periodHours ?? 168,
     });
   }
@@ -292,7 +277,6 @@ const buildXai = (quota: XaiQuotaState, t: TFunction): LedgerCredential | null =
       label: t('xai_quota.pay_as_you_go_label'),
       remainingPercent: remainingFromUsed(billing.onDemandUsedPercent),
       resetAtMs: null,
-      resetLabel: null,
       periodHours: null,
     });
   }
@@ -377,7 +361,6 @@ const buildKimi = (quota: KimiQuotaState, t: TFunction): LedgerCredential => ({
         : (row.label ?? ''),
       remainingPercent: remaining,
       resetAtMs: usableMs(row.resetAtMs),
-      resetLabel: usableLabel(row.resetHint),
       periodHours: row.periodHours ?? null,
     };
   }),
@@ -392,7 +375,6 @@ const buildGroupMetrics = (quota: AntigravityQuotaState): LedgerMetric[] =>
         ? clampPercent(bucket.remainingFraction * 100)
         : null,
       resetAtMs: usableMs(bucket.resetAtMs),
-      resetLabel: null,
       periodHours: bucket.periodHours ?? null,
     }))
   );
@@ -438,7 +420,6 @@ const buildPlugin = (quota: PluginQuotaState): LedgerCredential => ({
         ? clampPercent(bucket.remainingFraction * 100)
         : null,
       resetAtMs: usableMs(bucket.resetAtMs) ?? parseIsoToMs(bucket.resetTime),
-      resetLabel: null,
       periodHours: bucket.periodHours ?? null,
     }))
   ),
@@ -475,7 +456,6 @@ const buildCopilot = (quota: CopilotQuotaState, t: TFunction): LedgerCredential 
         label: t('copilot_quota.premium'),
         remainingPercent: clampPercent(data.percentRemaining),
         resetAtMs: null,
-        resetLabel: null,
         periodHours: null,
       },
     ],
@@ -494,7 +474,6 @@ const buildDevin = (quota: DevinQuotaState, t: TFunction): LedgerCredential => (
     remainingPercent:
       window.remainingPercent === null ? null : clampPercent(window.remainingPercent),
     resetAtMs: usableMs(window.resetAtMs),
-    resetLabel: null,
     periodHours: window.periodHours,
   })),
 });
@@ -516,7 +495,6 @@ const buildMeta = (quota: MetaQuotaState, t: TFunction): LedgerCredential | null
           : t(`meta_quota.${window.id}`),
       remainingPercent: remainingFromUsed(window.usedPercent),
       resetAtMs: window.resetAt === undefined ? null : window.resetAt * 1000,
-      resetLabel: null,
       periodHours:
         window.id === 'weekly' ? 168 : window.durationMinutes ? window.durationMinutes / 60 : null,
     })),
@@ -632,29 +610,6 @@ export function buildClaudeResetExtra(
       atMs: parseIsoToMs(grant.endsAt),
     })),
   };
-}
-
-/* ---------- Reset labels ---------- */
-
-export interface LedgerResetDisplay {
-  /** Countdown such as "in 1 day"; null when only a baked label was available. */
-  relative: string | null;
-  absolute: string;
-}
-
-export function describeLedgerReset(
-  metric: Pick<LedgerMetric, 'resetAtMs' | 'resetLabel'>,
-  nowMs: number,
-  locale?: string
-): LedgerResetDisplay | null {
-  if (metric.resetAtMs !== null) {
-    return {
-      relative: formatRelativeInstant(metric.resetAtMs, nowMs, locale),
-      absolute: formatInstantShort(metric.resetAtMs, locale),
-    };
-  }
-  if (metric.resetLabel) return { relative: null, absolute: metric.resetLabel };
-  return null;
 }
 
 /* ---------- Identity masking ---------- */

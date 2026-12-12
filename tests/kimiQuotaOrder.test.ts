@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setSystemTime, test } from 'bun:test';
 import { buildTimelineLane } from '@/features/quota/quotaTimelineModel';
 import { buildKimiQuotaRows } from '@/utils/quota';
 
@@ -46,29 +46,20 @@ describe('Kimi quota ordering', () => {
   });
 });
 
-describe('Kimi quota reset formatting', () => {
-  const getResetHint = (resetIn: number): string | undefined => {
-    const rows = buildKimiQuotaRows({
-      usage: {
-        used: 200,
-        limit: 1000,
-        resetIn,
-      },
-    });
-
-    return rows[0]?.resetHint;
-  };
-
-  test('converts reset durations longer than a day to days and hours', () => {
-    expect(getResetHint(132 * 3600)).toBe('5d 12h');
-    expect(getResetHint(168 * 3600)).toBe('7d 0h');
+describe('Kimi quota reset instants', () => {
+  test('turns a relative countdown into a reset instant', () => {
+    const now = Date.parse('2099-01-01T00:00:00Z');
+    setSystemTime(now);
+    try {
+      const rows = buildKimiQuotaRows({ usage: { used: 200, limit: 1000, resetIn: 132 * 3600 } });
+      expect(rows[0]?.resetAtMs).toBe(now + 132 * 3600 * 1000);
+    } finally {
+      setSystemTime();
+    }
   });
 
-  test('keeps hour and minute formatting for durations shorter than a day', () => {
-    expect(getResetHint(5 * 3600 + 30 * 60)).toBe('5h 30m');
-  });
-
-  test('shows less than one minute for short positive durations', () => {
-    expect(getResetHint(59)).toBe('<1m');
+  test('leaves the instant empty when the payload states no reset', () => {
+    const rows = buildKimiQuotaRows({ usage: { used: 200, limit: 1000 } });
+    expect(rows[0]?.resetAtMs).toBeNull();
   });
 });

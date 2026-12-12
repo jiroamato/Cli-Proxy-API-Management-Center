@@ -3,13 +3,18 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
 import { QuotaTimeline } from '../src/features/quota/components/QuotaTimeline';
-import { describeLedgerReset, maskEmails } from '../src/features/quota/ledger/model';
+import { maskEmails } from '../src/features/quota/ledger/model';
 import type { QuotaFileEntry } from '../src/features/quota/logic';
 import type { QuotaCardState } from '../src/features/quota/providers';
 import { DEVIN_CONFIG } from '../src/features/quota/providers/devin/data';
 import { apiCallApi } from '../src/services/api/apiCall';
 import { readDevinQuotaResponse } from '../src/services/api/devinQuota';
-import { buildKimiQuotaRows, formatInstantShort, formatRelativeInstant } from '../src/utils/quota';
+import {
+  buildKimiQuotaRows,
+  buildResetDisplay,
+  formatInstantShort,
+  formatRelativeInstant,
+} from '../src/utils/quota';
 import { getQuotaDisplayName } from '../src/utils/quota/identity';
 
 const entries: QuotaFileEntry[] = [
@@ -237,7 +242,7 @@ describe('QuotaTimeline dates', () => {
       })
     );
 
-    const ledger = describeLedgerReset({ resetAtMs, resetLabel: null }, baseProps.now, language);
+    const ledger = buildResetDisplay(resetAtMs, baseProps.now, language);
     expect(markup).toContain(`75% · ${ledger?.absolute}`);
   });
 });

@@ -695,8 +695,7 @@
     "weekly_limit": "주간 한도",
     "monthly_limit": "월간 한도",
     "limit_window": "{{duration}} 한도",
-    "limit_index": "한도 #{{index}}",
-    "reset_hint": "{{hint}} 후 초기화"
+    "limit_index": "한도 #{{index}}"
   },
   "xai_quota": {
     "title": "Grok 할당량",
