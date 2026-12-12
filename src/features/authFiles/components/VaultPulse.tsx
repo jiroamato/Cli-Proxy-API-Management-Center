@@ -4,7 +4,6 @@ import { hasAuthFileStatusWarning } from '@/features/authFiles/constants';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import styles from './VaultPulse.module.scss';
 
-/** 谱条最多渲染的凭证数；超出以 mono「+N」尾注表示。 */
 const MAX_BARS = 160;
 /** 级联入场总预算（与 useRevealGroup / ThroughputChart 同一 360ms 语汇）。 */
 const ENTRANCE_BUDGET_MS = 360;
@@ -52,7 +51,9 @@ const worstPerSlot = (fleet: PulseBar[], slots: number): PulseBar[] => {
   fleet.forEach((bar, index) => {
     const slot = Math.floor((index * slots) / fleet.length);
     const held = bars[slot];
-    if (!held || STATE_SEVERITY[bar.state] > STATE_SEVERITY[held.state]) bars[slot] = bar;
+    if (!held || STATE_SEVERITY[bar.state] > STATE_SEVERITY[held.state]) {
+      bars[slot] = { ...bar, key: `slot-${slot}` };
+    }
   });
   return bars;
 };
@@ -63,25 +64,14 @@ const buildPulse = (files: AuthFileItem[], statusBarCache: Map<string, AuthFileS
     state: pulseState(file, statusBarCache),
     disabled: file.disabled === true,
   }));
-  const bars = worstPerSlot(fleet, Math.min(fleet.length, MAX_BARS));
   return {
-    bars,
-    overflow: fleet.length - bars.length,
+    bars: fleet.length > MAX_BARS ? worstPerSlot(fleet, MAX_BARS) : fleet,
     allIdle: fleet.every((bar) => bar.state === 'idle'),
   };
 };
 
-/**
- * VaultPulse —— 凭证谱条，本页的签名元素。
- *
- * 与仪表盘 LiveWire 同族异形：wire 是时间维度的流量脉搏，
- * spectrum 是舰队维度的凭证体检。每根竖条对应一个凭证，
- * 颜色 + 高度双通道编码健康态（色盲可辨）：
- * 翡翠=近期有活流量，灰=启用但无数据，琥珀=告警，红=不可用；停用整体淡化。
- * 纯装饰-信息层（aria-hidden），文字等价信息由头部 meta 行承载。
- */
 export function VaultPulse({ files, statusBarCache }: VaultPulseProps) {
-  const { bars, overflow, allIdle } = useMemo(
+  const { bars, allIdle } = useMemo(
     () => buildPulse(files, statusBarCache),
     [files, statusBarCache]
   );
@@ -108,7 +98,6 @@ export function VaultPulse({ files, statusBarCache }: VaultPulseProps) {
           />
         ))}
       </div>
-      {overflow > 0 && <span className={styles.overflow}>+{overflow}</span>}
     </div>
   );
 }
