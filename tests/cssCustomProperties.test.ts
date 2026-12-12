@@ -21,8 +21,8 @@ function findUndefinedReads(files: [string, string][]) {
   return [...required].filter(([name]) => !defined.has(name));
 }
 
-// Read src at file load, all reads at once. On a fresh checkout every first open waits for the
-// antivirus scan, which a busy machine can stretch past the per-test timeout.
+// On a fresh checkout every first open waits for the antivirus scan, which a busy machine can
+// stretch past the per-test timeout.
 const srcFiles = await Promise.all(
   Array.from(
     new Bun.Glob('src/**/*.{scss,css,ts,tsx}').scanSync('.'),
