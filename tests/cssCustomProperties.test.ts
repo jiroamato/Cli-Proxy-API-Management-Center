@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 
 function findUndefinedReads(files: [string, string][]) {
   const defined = new Set<string>();
@@ -20,6 +20,15 @@ function findUndefinedReads(files: [string, string][]) {
   }
   return [...required].filter(([name]) => !defined.has(name));
 }
+
+// The first open of each file on a fresh checkout can be slow (likely on-access antivirus
+// scanning), and serial reads under load can exceed the per-test timeout.
+const srcFiles = await Promise.all(
+  Array.from(
+    new Bun.Glob('src/**/*.{scss,css,ts,tsx}').scanSync('.'),
+    async (path): Promise<[string, string]> => [path, await readFile(path, 'utf8')]
+  )
+);
 
 describe('CSS custom properties', () => {
   test('allows optional properties but checks required reads inside fallbacks', () => {
@@ -49,10 +58,6 @@ describe('CSS custom properties', () => {
   });
 
   test('required var() reads in src have definitions', () => {
-    const files = Array.from(
-      new Bun.Glob('src/**/*.{scss,css,ts,tsx}').scanSync('.'),
-      (path): [string, string] => [path, readFileSync(path, 'utf8')]
-    );
-    expect(findUndefinedReads(files)).toEqual([]);
+    expect(findUndefinedReads(srcFiles)).toEqual([]);
   });
 });
