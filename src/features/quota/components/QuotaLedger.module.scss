@@ -237,7 +237,12 @@
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
+  word-spacing: -100%;
   @include text-ellipsis;
+
+  > * {
+    word-spacing: normal;
+  }
 
   > * + * {
     margin-inline-start: 5px;

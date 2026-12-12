@@ -7,6 +7,7 @@
  * idle / loading / error rows keep the same frame so the list never jumps.
  */
 
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconRefreshCw } from '@/components/ui/icons';
 import type { ResolvedTheme } from '@/types';
@@ -120,16 +121,41 @@ function MetricCell({ metric, nowMs }: { metric: LedgerMetric; nowMs: number }) 
   );
 }
 
-function extraLineText(line: LedgerExtraLine, nowMs: number, locale?: string): string {
+function ExtraLine({ line, nowMs }: { line: LedgerExtraLine; nowMs: number }) {
+  const { i18n } = useTranslation();
   const reset =
     line.atMs === null
       ? null
-      : describeLedgerReset({ resetAtMs: line.atMs, resetLabel: null }, nowMs, locale);
-  return [line.text, reset?.relative, reset?.absolute].filter(Boolean).join(' · ');
+      : describeLedgerReset(
+          { resetAtMs: line.atMs, resetLabel: null },
+          nowMs,
+          i18n.resolvedLanguage
+        );
+  const parts = [
+    { text: line.text },
+    { text: reset?.relative, className: styles.resetRelative },
+    { text: reset?.absolute },
+  ].flatMap(({ text, className }) => (text ? [{ text, className }] : []));
+  return (
+    <p className={styles.extraLine} title={parts.map((part) => part.text).join(' · ')}>
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && (
+            <>
+              {' '}
+              <span className={styles.dot} aria-hidden="true">
+                ·
+              </span>
+            </>
+          )}
+          <span className={part.className}>{part.text}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
 }
 
 function ExtraCell({ extra, nowMs }: { extra: LedgerExtra; nowMs: number }) {
-  const { i18n } = useTranslation();
   return (
     <div className={styles.extra}>
       <p className={styles.extraTitle}>{extra.title}</p>
@@ -140,21 +166,7 @@ function ExtraCell({ extra, nowMs }: { extra: LedgerExtra; nowMs: number }) {
         </p>
       )}
       {extra.lines.map((line) => (
-        <p
-          key={line.id}
-          className={styles.extraLine}
-          title={extraLineText(line, nowMs, i18n.resolvedLanguage)}
-        >
-          <span>{line.text}</span>
-          {line.atMs !== null && (
-            <>
-              <span className={styles.dot} aria-hidden="true">
-                ·
-              </span>
-              <Countdown atMs={line.atMs} nowMs={nowMs} />
-            </>
-          )}
-        </p>
+        <ExtraLine key={line.id} line={line} nowMs={nowMs} />
       ))}
     </div>
   );
