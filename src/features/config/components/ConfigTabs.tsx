@@ -1,6 +1,6 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { prefersReducedMotion } from '@/hooks/motion';
+import { useTabStrip } from '@/hooks/useTabStrip';
 import {
   CONFIG_TAB_ICONS,
   CONFIG_TAB_IDS,
@@ -32,30 +32,12 @@ export function ConfigTabs({
   onChange,
 }: ConfigTabsProps) {
   const { t } = useTranslation();
-  const listRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Partial<Record<ConfigTabId, HTMLButtonElement | null>>>({});
 
   const activeHasBadge = (errorCounts[active] ?? 0) > 0;
   const activeIsDirty = dirtyTabs.has(active);
-
-  // When the strip overflows, center the active tab, again when its badge or
-  // dirty dot changes its width. Only the strip scrolls, never the page.
-  useEffect(() => {
-    const scroller = listRef.current;
-    const button = buttonRefs.current[active];
-    if (!scroller || !button) return;
-    if (scroller.scrollWidth <= scroller.clientWidth) return;
-    const scrollerRect = scroller.getBoundingClientRect();
-    const buttonRect = button.getBoundingClientRect();
-    scroller.scrollTo({
-      left:
-        scroller.scrollLeft +
-        buttonRect.left -
-        scrollerRect.left -
-        (scrollerRect.width - buttonRect.width) / 2,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
-  }, [active, activeHasBadge, activeIsDirty]);
+  const activeTabLayout = `${active}:${activeHasBadge}:${activeIsDirty}`;
+  const strip = useTabStrip(activeTabLayout);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const count = CONFIG_TAB_IDS.length;
@@ -74,10 +56,10 @@ export function ConfigTabs({
 
   return (
     <div
+      {...strip}
       className={styles.tabs}
       role="tablist"
       aria-label={t('config_management.title')}
-      ref={listRef}
     >
       {CONFIG_TAB_IDS.map((id) => {
         const Icon = CONFIG_TAB_ICONS[id];
