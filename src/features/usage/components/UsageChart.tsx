@@ -217,7 +217,7 @@ export function UsageChart({ series, bucket, topModels }: UsageChartProps) {
                         <span
                           key={segment.id}
                           className={styles.stackSegment}
-                          style={{ flex: `${value} 1 0`, background: segment.color }}
+                          style={{ flex: `${value / total} 1 0`, background: segment.color }}
                         />
                       ) : null;
                     })}

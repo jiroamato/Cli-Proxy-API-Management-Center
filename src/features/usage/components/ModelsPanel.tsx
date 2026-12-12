@@ -63,6 +63,7 @@ function MixBar({ metrics, view, width }: MixBarProps) {
     });
   }
   const split = view === 'tokens' || showsCostSplit(metrics);
+  const total = parts.reduce((sum, part) => sum + Math.max(part.value, 0), 0);
   return (
     <span className={styles.track}>
       <span className={styles.mixFill} style={{ width: `${width}%` }}>
@@ -73,7 +74,7 @@ function MixBar({ metrics, view, width }: MixBarProps) {
               <span
                 key={part.id}
                 className={styles.mixPart}
-                style={{ flexGrow: part.value, background: part.color }}
+                style={{ flexGrow: part.value / total, background: part.color }}
               />
             ))
         ) : (
