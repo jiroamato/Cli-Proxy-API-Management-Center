@@ -327,7 +327,7 @@
     "pagination_next": "Sonraki",
     "pagination_info": "Sayfa {{current}} / {{total}} · {{count}} Dosya",
     "search_label": "Kimlik Bilgilerini Ada, Hesaba, Türe, Sağlayıcıya veya Hata İletisine Göre Ara",
-    "search_placeholder": "Ad, Hesap, Tür, Sağlayıcı veya Hata Ara (403, 429, Invalid). Joker için * Kullan",
+    "search_placeholder": "Ad, Hesap veya Hata; Joker için *",
     "problem_filter_label": "Durum Süzgeci",
     "problem_filter_all": "Tümü",
     "problem_filter_enabled": "Etkin",

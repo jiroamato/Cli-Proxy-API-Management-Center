@@ -324,7 +324,7 @@
     "pagination_next": "下一頁",
     "pagination_info": "第 {{current}} / {{total}} 頁 · 共 {{count}} 個檔案",
     "search_label": "依名稱、帳號、類型、供應商或錯誤訊息搜尋憑證",
-    "search_placeholder": "名稱、帳號或錯誤，如 429；支援 * 萬用字元",
+    "search_placeholder": "名稱、帳號或錯誤；支援 * 萬用字元",
     "problem_filter_label": "狀態篩選",
     "problem_filter_all": "全部",
     "problem_filter_enabled": "啟用",
