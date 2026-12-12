@@ -59,6 +59,7 @@ $tab-strip-hairline: 1px;
   overflow-x: auto;
   margin-bottom: -$tab-strip-hairline;
   scrollbar-width: none;
+  --tab-strip-fade-width: 32px;
   --fade-start: 0px;
   --fade-end: 0px;
   mask-image: linear-gradient(
@@ -70,11 +71,11 @@ $tab-strip-hairline: 1px;
   );
 
   &[data-overflow-start] {
-    --fade-start: 32px;
+    --fade-start: var(--tab-strip-fade-width);
   }
 
   &[data-overflow-end] {
-    --fade-end: 32px;
+    --fade-end: var(--tab-strip-fade-width);
   }
 
   &::-webkit-scrollbar {

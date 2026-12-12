@@ -108,35 +108,44 @@ describe('tab strip overflow edges', () => {
 
 describe('tab strip reveal', () => {
   const view = { left: 100, right: 500 };
+  const fade = 32;
   const scrolled = (scrollLeft: number) => ({ scrollWidth: 900, clientWidth: 400, scrollLeft });
 
   test('a tab between the fades is clear', () => {
-    expect(isClearOfFades(scrolled(200), view, { left: 140, right: 460 })).toBe(true);
+    expect(isClearOfFades(scrolled(200), view, { left: 140, right: 460 }, fade)).toBe(true);
   });
 
   test('a tab under a fade needs revealing only while that edge hides tabs', () => {
     const nearEnd = { left: 380, right: 480 };
-    expect(isClearOfFades(scrolled(0), view, nearEnd)).toBe(false);
-    expect(isClearOfFades(scrolled(500), view, nearEnd)).toBe(true);
+    expect(isClearOfFades(scrolled(0), view, nearEnd, fade)).toBe(false);
+    expect(isClearOfFades(scrolled(500), view, nearEnd, fade)).toBe(true);
 
     const nearStart = { left: 110, right: 210 };
-    expect(isClearOfFades(scrolled(500), view, nearStart)).toBe(false);
-    expect(isClearOfFades(scrolled(0), view, nearStart)).toBe(true);
+    expect(isClearOfFades(scrolled(500), view, nearStart, fade)).toBe(false);
+    expect(isClearOfFades(scrolled(0), view, nearStart, fade)).toBe(true);
   });
 
   test('a tab cut off by the strip edge needs revealing', () => {
-    expect(isClearOfFades(scrolled(0), view, { left: 450, right: 560 })).toBe(false);
-    expect(isClearOfFades(scrolled(500), view, { left: 40, right: 150 })).toBe(false);
+    expect(isClearOfFades(scrolled(0), view, { left: 450, right: 560 }, fade)).toBe(false);
+    expect(isClearOfFades(scrolled(500), view, { left: 40, right: 150 }, fade)).toBe(false);
   });
 
   test('every tab is clear when the row fits', () => {
     const fits = { scrollWidth: 400, clientWidth: 400, scrollLeft: 0 };
-    expect(isClearOfFades(fits, view, { left: 100, right: 500 })).toBe(true);
+    expect(isClearOfFades(fits, view, { left: 100, right: 500 }, fade)).toBe(true);
   });
 
   test('tolerates a sub-pixel overlap with a fade', () => {
-    expect(isClearOfFades(scrolled(200), view, { left: 131.5, right: 468.5 })).toBe(true);
-    expect(isClearOfFades(scrolled(200), view, { left: 130, right: 300 })).toBe(false);
-    expect(isClearOfFades(scrolled(200), view, { left: 300, right: 470 })).toBe(false);
+    expect(isClearOfFades(scrolled(200), view, { left: 131.5, right: 468.5 }, fade)).toBe(true);
+    expect(isClearOfFades(scrolled(200), view, { left: 130, right: 300 }, fade)).toBe(false);
+    expect(isClearOfFades(scrolled(200), view, { left: 300, right: 470 }, fade)).toBe(false);
+  });
+
+  test('a wider fade pushes the clear zone in from each hidden edge', () => {
+    const tab = { left: 140, right: 460 };
+    expect(isClearOfFades(scrolled(200), view, tab, 32)).toBe(true);
+    expect(isClearOfFades(scrolled(200), view, tab, 48)).toBe(false);
+    expect(isClearOfFades(scrolled(0), view, { left: 100, right: 440 }, 64)).toBe(false);
+    expect(isClearOfFades(scrolled(0), view, { left: 100, right: 430 }, 64)).toBe(true);
   });
 });

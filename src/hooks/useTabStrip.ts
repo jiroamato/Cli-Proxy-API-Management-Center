@@ -26,7 +26,6 @@ export function scrollTabStrip(strip: ScrollStrip, event: StripWheelEvent): void
 }
 
 const FRACTIONAL_SCROLL_SLACK = 1;
-const FADE_WIDTH = 32;
 const SELECTED_TAB = '[aria-selected="true"], [aria-pressed="true"]';
 
 export function hiddenEdges({ scrollWidth, clientWidth, scrollLeft }: Readonly<ScrollStrip>) {
@@ -36,11 +35,16 @@ export function hiddenEdges({ scrollWidth, clientWidth, scrollLeft }: Readonly<S
   };
 }
 
-export function isClearOfFades(strip: Readonly<ScrollStrip>, view: Span, tab: Span): boolean {
+export function isClearOfFades(
+  strip: Readonly<ScrollStrip>,
+  view: Span,
+  tab: Span,
+  fadeWidth: number
+): boolean {
   const edges = hiddenEdges(strip);
   return (
-    tab.left >= view.left + (edges.start ? FADE_WIDTH : 0) - FRACTIONAL_SCROLL_SLACK &&
-    tab.right <= view.right - (edges.end ? FADE_WIDTH : 0) + FRACTIONAL_SCROLL_SLACK
+    tab.left >= view.left + (edges.start ? fadeWidth : 0) - FRACTIONAL_SCROLL_SLACK &&
+    tab.right <= view.right - (edges.end ? fadeWidth : 0) + FRACTIONAL_SCROLL_SLACK
   );
 }
 
@@ -54,7 +58,10 @@ function centerTab(strip: HTMLElement, tab: Element) {
 }
 
 function revealTab(strip: HTMLElement, tab: Element | null) {
-  if (tab && !isClearOfFades(strip, strip.getBoundingClientRect(), tab.getBoundingClientRect())) {
+  if (!tab) return;
+  const view = strip.getBoundingClientRect();
+  const fadeWidth = parseFloat(getComputedStyle(strip).getPropertyValue('--tab-strip-fade-width'));
+  if (!isClearOfFades(strip, view, tab.getBoundingClientRect(), fadeWidth)) {
     centerTab(strip, tab);
   }
 }
