@@ -50,7 +50,7 @@ export function CodexCreditOverageDialog({
   onSave,
   onClose,
 }: CodexCreditOverageDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const groupName = useId();
   const pending = pendingTarget !== null;
   const writesBlocked = writeDisabled || !contextCurrent;
@@ -108,7 +108,7 @@ export function CodexCreditOverageDialog({
             {entry?.status === 'known' && (
               <span className={styles.confirmedAt}>
                 {t('codex_quota.credit_overage_confirmed_at', {
-                  time: formatCodexCreditOverageConfirmedAt(entry.at),
+                  time: formatCodexCreditOverageConfirmedAt(entry.at, i18n.resolvedLanguage),
                 })}
               </span>
             )}

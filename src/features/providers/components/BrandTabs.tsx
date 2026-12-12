@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { scrollProviderTabs } from '@/features/authFiles/components/providerTabsWheel';
+import { useTabStrip } from '@/hooks/useTabStrip';
 import { connectionCounts, isQuickFillBrand } from '../resourceView';
 import type { ProviderBrand, ProviderGroup } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -36,36 +36,7 @@ export function BrandTabs({
   addDisabled = false,
 }: BrandTabsProps) {
   const { t } = useTranslation();
-  const stripRef = useRef<HTMLDivElement>(null);
-  const [overflow, setOverflow] = useState({ start: false, end: false });
-
-  useEffect(() => {
-    const strip = stripRef.current;
-    if (!strip) return;
-    const onWheel = (event: WheelEvent) => scrollProviderTabs(strip, event);
-    // Fade only the edges that actually hide tabs, so the strip never looks cut off for nothing.
-    const measure = () => {
-      const max = strip.scrollWidth - strip.clientWidth;
-      const next = { start: strip.scrollLeft > 1, end: strip.scrollLeft < max - 1 };
-      setOverflow((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
-    };
-    measure();
-    strip.addEventListener('wheel', onWheel, { passive: false });
-    strip.addEventListener('scroll', measure, { passive: true });
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    observer?.observe(strip);
-    return () => {
-      strip.removeEventListener('wheel', onWheel);
-      strip.removeEventListener('scroll', measure);
-      observer?.disconnect();
-    };
-  }, [groups.length]);
-
-  // Keep the active tab visible when it changes (narrow screens scroll the strip).
-  useEffect(() => {
-    const active = stripRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    active?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [activeBrand]);
+  const strip = useTabStrip(activeBrand);
 
   const focusBrand = (brand: ProviderBrand) => {
     onSelect(brand);
@@ -89,10 +60,8 @@ export function BrandTabs({
   return (
     <div className={styles.bar}>
       <div
-        ref={stripRef}
+        {...strip}
         className={styles.strip}
-        data-overflow-start={overflow.start || undefined}
-        data-overflow-end={overflow.end || undefined}
         role="tablist"
         aria-label={t('providersPage.categories.title')}
       >

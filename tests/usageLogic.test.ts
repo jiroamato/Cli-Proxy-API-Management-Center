@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { UsageGroup, UsageMetrics } from '../src/services/api/usageStats';
+import { formatCompactNumber } from '../src/utils/format';
 import {
-  axisCeil,
   buildAccountRows,
   buildBreakdownRows,
   buildSeries,
@@ -22,6 +22,7 @@ import {
   sumMetrics,
   topModelsByCost,
   unsplitCacheWrites,
+  valueAxis,
   withAccountPlan,
 } from '../src/features/usage/logic';
 
@@ -329,12 +330,61 @@ describe('formatters', () => {
     expect(formatUsdTick(4000)).toBe('$4,000');
   });
 
-  test('axisCeil rounds up to a maximum with four even intervals', () => {
-    expect(axisCeil(33.7)).toBe(40);
-    expect(axisCeil(46_000_000)).toBe(50_000_000);
-    expect(axisCeil(100)).toBe(100);
-    expect(axisCeil(0)).toBe(1);
-    expect(axisCeil(0.0031)).toBeCloseTo(0.004);
+  describe('valueAxis labels', () => {
+    const tokenLabels = (peak: number) => valueAxis(peak, 4, 0).ticks.map(formatCompactNumber);
+    const costLabels = (peak: number) => {
+      const axis = valueAxis(peak, 4, 4);
+      return axis.ticks.map((tick) => formatUsdTick(tick, axis.stepDecimals));
+    };
+    const SUFFIXES = ['', 'K', 'M', 'B', 'T'];
+    const parseLabel = (label: string): number => {
+      const match = /^\$?([\d.,]+)([KMBT]?)$/.exec(label);
+      if (!match) throw new Error(`unparseable label ${label}`);
+      return Number(match[1].replaceAll(',', '')) * 1000 ** SUFFIXES.indexOf(match[2]);
+    };
+    const peaks = [
+      ...Array.from({ length: 301 }, (_, index) => index),
+      ...Array.from({ length: 120 }, (_, index) => 10 ** (index / 8 - 4)),
+    ];
+
+    test('count whole tokens, even for a handful of them', () => {
+      expect(tokenLabels(0)).toEqual(['0', '1', '2', '3', '4']);
+      expect(tokenLabels(1)).toEqual(['0', '1', '2', '3', '4']);
+      expect(tokenLabels(2)).toEqual(['0', '1', '2', '3', '4']);
+      expect(tokenLabels(5)).toEqual(['0', '2', '4', '6', '8']);
+      expect(tokenLabels(112)).toEqual(['0', '30', '60', '90', '120']);
+      expect(tokenLabels(30_000_000)).toEqual(['0', '8M', '16M', '24M', '32M']);
+      expect(tokenLabels(46_000_000)).toEqual(['0', '15M', '30M', '45M', '60M']);
+    });
+
+    test('keep cost ticks apart below a cent and below $0.0001', () => {
+      expect(costLabels(0.000003)).toEqual(['$0', '$0.0001', '$0.0002', '$0.0003', '$0.0004']);
+      expect(costLabels(0.018)).toEqual(['$0', '$0.005', '$0.010', '$0.015', '$0.020']);
+      expect(costLabels(0.7)).toEqual(['$0', '$0.20', '$0.40', '$0.60', '$0.80']);
+      expect(costLabels(0.9)).toEqual(['$0', '$0.25', '$0.50', '$0.75', '$1']);
+      expect(costLabels(33.7)).toEqual(['$0', '$10', '$20', '$30', '$40']);
+      expect(costLabels(5000)).toEqual(['$0', '$1,500', '$3,000', '$4,500', '$6,000']);
+    });
+
+    test('never repeat, read exactly, and keep the peak in the upper half', () => {
+      for (const [labelsOf, unit] of [
+        [tokenLabels, 1],
+        [costLabels, 0.0001],
+      ] as const) {
+        for (const peak of peaks) {
+          const labels = labelsOf(peak);
+          const values = labels.map(parseLabel);
+          expect(new Set(labels).size).toBe(5);
+          values.forEach((value, index) => {
+            expect(Math.abs(value - index * values[1])).toBeLessThanOrEqual(values[1] * 1e-9);
+          });
+          const stepUnits = values[1] / unit;
+          expect(Math.abs(stepUnits - Math.round(stepUnits))).toBeLessThan(1e-6);
+          expect(values[4]).toBeGreaterThanOrEqual(peak);
+          expect(values[4]).toBeLessThanOrEqual(Math.max(4 * unit, 2 * peak));
+        }
+      }
+    });
   });
 
   test('formatMultiple keeps one decimal below ten', () => {

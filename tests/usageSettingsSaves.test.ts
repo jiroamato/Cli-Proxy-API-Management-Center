@@ -46,6 +46,13 @@ async function openDashboardOnServerA() {
     servers[server] = settings;
     return settings;
   });
+  const recordingSent = Promise.withResolvers<void>();
+  const recordingSettled = Promise.withResolvers<boolean>();
+  spyOn(usageStatsApi, 'enableRecording').mockImplementation(async () => {
+    route();
+    recordingSent.resolve();
+    return recordingSettled.promise;
+  });
 
   let dashboard!: ReturnType<typeof useUsageDashboard>;
   function Harness() {
@@ -70,6 +77,11 @@ async function openDashboardOnServerA() {
     queueTwoSaves,
     firstSent: firstSent.promise,
     releaseFirst: () => firstReleased.resolve(),
+    failFirst: (error: Error) => firstReleased.reject(error),
+    turnOnRecording: () => dashboard.enableRecording(),
+    recordingSent: recordingSent.promise,
+    finishRecording: (live: boolean) => recordingSettled.resolve(live),
+    failRecording: (error: Error) => recordingSettled.reject(error),
     switchConnection: () => {
       connection = 2;
     },
@@ -104,4 +116,68 @@ test('a save queued before the connection changed never reaches the next server'
     accountPlans: [],
   });
   expect(flow.requests).not.toContain(2);
+});
+
+test('a save that fails after the connection changed settles without an error', async () => {
+  const flow = await openDashboardOnServerA();
+  const saving = flow.queueTwoSaves();
+  await flow.firstSent;
+  flow.switchConnection();
+  flow.failFirst(new Error('timeout of 30000ms exceeded'));
+  await expect(saving).resolves.toEqual([undefined, undefined]);
+});
+
+test('a save that fails on its own connection still rejects', async () => {
+  const flow = await openDashboardOnServerA();
+  const saving = flow.queueTwoSaves();
+  await flow.firstSent;
+  flow.failFirst(new Error('invalid settings'));
+  await expect(saving).rejects.toThrow('invalid settings');
+});
+
+test('turning on recording that fails after the connection changed reports nothing', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  flow.switchConnection();
+  flow.failRecording(new Error('timeout of 30000ms exceeded'));
+  await expect(turningOn).resolves.toBe('connection_changed');
+});
+
+test('turning on recording that finishes after the connection changed reports and reloads nothing', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  flow.switchConnection();
+  flow.finishRecording(false);
+  await expect(turningOn).resolves.toBe('connection_changed');
+  expect(flow.requests).not.toContain(2);
+});
+
+test('turning on recording that has not started on its own connection says so', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  flow.finishRecording(false);
+  await expect(turningOn).resolves.toBe('not_started');
+});
+
+test('turning on recording that fails on its own connection still rejects', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  flow.failRecording(new Error('invalid_config'));
+  await expect(turningOn).rejects.toThrow('invalid_config');
+});
+
+test('turning on recording reports nothing when the connection changes during its reload', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  spyOn(usageStatsApi, 'getSettings').mockImplementation(async () => {
+    flow.switchConnection();
+    return { settings: { modelPrices: {}, accountPlans: [] }, defaultPrices: {} };
+  });
+  flow.finishRecording(false);
+  await expect(turningOn).resolves.toBe('connection_changed');
 });

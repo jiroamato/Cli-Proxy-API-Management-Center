@@ -133,7 +133,8 @@ describe('CodexQuotaBody', () => {
   test('renders a window reset as absolute plus countdown', () => {
     const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
 
-    expect(markup).toContain('08-02 18:00');
+    expect(markup).toContain(formatInstantShort(now + 3 * HOUR_MS, 'en'));
+    expect(markup).not.toContain('08-02 18:00');
     expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
   });
@@ -141,7 +142,7 @@ describe('CodexQuotaBody', () => {
   test('renders reset-credit expiry in local time with a countdown', () => {
     const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
 
-    expect(markup).toContain(formatInstantShort(now + 11 * DAY_MS));
+    expect(markup).toContain(formatInstantShort(now + 11 * DAY_MS, 'en'));
     expect(markup).toMatch(/11 days/);
   });
 
@@ -229,7 +230,7 @@ describe('KimiQuotaBody', () => {
     };
     const markup = renderToStaticMarkup(createElement(KimiQuotaBody, { quota, classes }));
 
-    expect(markup).toContain(formatInstantShort(resetAtMs));
+    expect(markup).toContain(formatInstantShort(resetAtMs, 'en'));
     expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
     expect(markup).not.toContain('resets in 3h');
@@ -261,8 +262,9 @@ describe('ClaudeQuotaBody', () => {
     };
     const markup = renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes }));
 
-    expect(markup).toContain('08-02 17:00');
-    expect(markup).toContain('08-06 04:00');
+    expect(markup).toContain(formatInstantShort(now + 2 * HOUR_MS, 'en'));
+    expect(markup).toContain(formatInstantShort(now + 4 * DAY_MS, 'en'));
+    expect(markup).not.toContain('08-02 17:00');
     expect(markup).toMatch(/2 hours/);
     expect(markup).toMatch(/4 days/);
   });

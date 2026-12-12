@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { scrollProviderTabs } from '@/features/authFiles/components/providerTabsWheel';
+import { hiddenEdges, scrollTabStrip } from '@/hooks/useTabStrip';
 
 function wheel(overrides: Partial<WheelEvent> = {}) {
   let prevented = false;
@@ -18,14 +18,14 @@ function wheel(overrides: Partial<WheelEvent> = {}) {
 }
 const strip = () => ({ scrollWidth: 900, clientWidth: 400, scrollLeft: 100 });
 
-describe('provider tabs wheel scrolling', () => {
+describe('tab strip wheel scrolling', () => {
   test('scrolls right on down and left on up without scrolling the page', () => {
     const target = strip();
     const down = wheel();
-    scrollProviderTabs(target, down);
+    scrollTabStrip(target, down);
     expect(target.scrollLeft).toBe(180);
     expect(down.wasPrevented()).toBe(true);
-    scrollProviderTabs(target, wheel({ deltaY: -60 }));
+    scrollTabStrip(target, wheel({ deltaY: -60 }));
     expect(target.scrollLeft).toBe(120);
   });
 
@@ -36,7 +36,7 @@ describe('provider tabs wheel scrolling', () => {
       [-1000, 0],
     ]) {
       const event = wheel({ deltaY });
-      scrollProviderTabs(target, event);
+      scrollTabStrip(target, event);
       expect(target.scrollLeft).toBe(expected);
       expect(event.wasPrevented()).toBe(true);
     }
@@ -44,9 +44,9 @@ describe('provider tabs wheel scrolling', () => {
 
   test('converts line and page wheel units', () => {
     const target = strip();
-    scrollProviderTabs(target, wheel({ deltaY: 2, deltaMode: 1 }));
+    scrollTabStrip(target, wheel({ deltaY: 2, deltaMode: 1 }));
     expect(target.scrollLeft).toBe(132);
-    scrollProviderTabs(target, wheel({ deltaY: 1, deltaMode: 2 }));
+    scrollTabStrip(target, wheel({ deltaY: 1, deltaMode: 2 }));
     expect(target.scrollLeft).toBe(500);
   });
 
@@ -59,7 +59,7 @@ describe('provider tabs wheel scrolling', () => {
     ]) {
       const target = strip();
       const event = wheel(overrides);
-      scrollProviderTabs(target, event);
+      scrollTabStrip(target, event);
       expect(target.scrollLeft).toBe(100);
       expect(event.wasPrevented()).toBe(false);
     }
@@ -68,8 +68,40 @@ describe('provider tabs wheel scrolling', () => {
   test('does not trap page scrolling when all providers fit', () => {
     const target = { scrollWidth: 400, clientWidth: 400, scrollLeft: 0 };
     const event = wheel();
-    scrollProviderTabs(target, event);
+    scrollTabStrip(target, event);
     expect(target.scrollLeft).toBe(0);
     expect(event.wasPrevented()).toBe(false);
+  });
+});
+
+describe('tab strip overflow edges', () => {
+  test('fades only the edges that hide tabs', () => {
+    expect(hiddenEdges({ scrollWidth: 400, clientWidth: 400, scrollLeft: 0 })).toEqual({
+      start: false,
+      end: false,
+    });
+    expect(hiddenEdges({ scrollWidth: 900, clientWidth: 400, scrollLeft: 0 })).toEqual({
+      start: false,
+      end: true,
+    });
+    expect(hiddenEdges({ scrollWidth: 900, clientWidth: 400, scrollLeft: 200 })).toEqual({
+      start: true,
+      end: true,
+    });
+    expect(hiddenEdges({ scrollWidth: 900, clientWidth: 400, scrollLeft: 500 })).toEqual({
+      start: true,
+      end: false,
+    });
+  });
+
+  test('treats a fractional scroll position at either end as the end', () => {
+    expect(hiddenEdges({ scrollWidth: 900, clientWidth: 400, scrollLeft: 0.5 })).toEqual({
+      start: false,
+      end: true,
+    });
+    expect(hiddenEdges({ scrollWidth: 900, clientWidth: 400, scrollLeft: 499.5 })).toEqual({
+      start: true,
+      end: false,
+    });
   });
 });

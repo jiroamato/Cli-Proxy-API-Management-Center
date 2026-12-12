@@ -27,6 +27,8 @@ export type UsageDashboardStatus = 'loading' | 'ready' | 'disabled' | 'error';
 /** Derives the settings to save from the latest saved ones. */
 export type UsageSettingsUpdate = (current: UsageSettings) => UsageSettings;
 
+export type RecordingStart = 'live' | 'not_started' | 'connection_changed';
+
 export interface UsageDashboardData {
   range: UsageRange;
   /** Groups by (time bucket, model). */
@@ -148,7 +150,12 @@ export function useUsageDashboard(rangeId: UsageRangeId) {
         const current = settingsRef.current;
         if (!current) throw new Error('usage settings are not loaded');
         const next = update(current);
-        await usageStatsApi.saveSettings(next);
+        try {
+          await usageStatsApi.saveSettings(next);
+        } catch (saveError) {
+          if (isCurrent()) throw saveError;
+          return;
+        }
         if (!isCurrent()) return;
         settingsRef.current = next;
         await refresh();
@@ -159,11 +166,19 @@ export function useUsageDashboard(rangeId: UsageRangeId) {
     [refresh]
   );
 
-  /** Resolves to whether recording went live. */
-  const enableRecording = useCallback(async (): Promise<boolean> => {
-    const live = await usageStatsApi.enableRecording();
-    await refresh();
-    return live;
+  const enableRecording = useCallback(async (): Promise<RecordingStart> => {
+    const connection = apiClient.getConnectionRevision();
+    const isCurrent = () => connection === apiClient.getConnectionRevision();
+    try {
+      const live = await usageStatsApi.enableRecording();
+      if (!isCurrent()) return 'connection_changed';
+      await refresh();
+      if (!isCurrent()) return 'connection_changed';
+      return live ? 'live' : 'not_started';
+    } catch (enableError) {
+      if (isCurrent()) throw enableError;
+      return 'connection_changed';
+    }
   }, [refresh]);
 
   return { status, data, error, refreshing, refresh, updateSettings, enableRecording };

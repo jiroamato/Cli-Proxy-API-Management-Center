@@ -73,20 +73,40 @@ export function formatRelativeInstant(targetMs: number, nowMs: number, locale?: 
   return getRelativeFormatter(locale).format(value, unit);
 }
 
-/**
- * Absolute instant in the shape every quota row already uses (`MM-DD HH:mm`,
- * browser-local, 24-hour). Kept in one place so the reset labels baked at fetch
- * time and the ones formatted at render time can never drift apart.
- */
-export function formatInstantShort(ms: number): string {
+export type InstantShape = 'dateTime' | 'date' | 'time';
+
+const DATE_PARTS = { month: '2-digit', day: '2-digit' } as const;
+const TIME_PARTS = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+const INSTANT_SHAPES: Record<InstantShape, Intl.DateTimeFormatOptions> = {
+  dateTime: { ...DATE_PARTS, ...TIME_PARTS },
+  date: DATE_PARTS,
+  time: TIME_PARTS,
+};
+
+const instantFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getInstantFormatter(locale: string | undefined, shape: InstantShape) {
+  const key = `${locale ?? ''}|${shape}`;
+  const cached = instantFormatters.get(key);
+  if (cached) return cached;
+
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat(locale, INSTANT_SHAPES[shape]);
+  } catch {
+    formatter = new Intl.DateTimeFormat(undefined, INSTANT_SHAPES[shape]);
+  }
+  instantFormatters.set(key, formatter);
+  return formatter;
+}
+
+export function formatInstantShort(
+  ms: number,
+  locale: string | undefined,
+  shape: InstantShape = 'dateTime'
+): string {
   if (!Number.isFinite(ms)) return '-';
-  return new Date(ms).toLocaleString(undefined, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  return getInstantFormatter(locale, shape).format(ms);
 }
 
 export interface ResetDisplay {
@@ -95,32 +115,18 @@ export interface ResetDisplay {
   relative: string | null;
 }
 
-/**
- * Pair an already-formatted absolute label with a freshly computed relative one.
- *
- * The absolute label wins when present because providers bake it at fetch time
- * and some of them cannot be reproduced at render (`formatCodexResetLabel`
- * resolves `reset_after_seconds` against the fetch-time clock). The instant is
- * only used for the relative half, and its absence degrades to exactly the
- * pre-existing rendering — which is what a store entry cached by an older
- * build, with no `resetAtMs` field, will hit.
- *
- * Returns null when there is nothing worth rendering at all.
- */
 export function buildResetDisplay(
-  absoluteLabel: string | undefined | null,
+  fallbackLabel: string | undefined | null,
   atMs: number | undefined | null,
   nowMs: number,
   locale?: string
 ): ResetDisplay | null {
-  const trimmed = typeof absoluteLabel === 'string' ? absoluteLabel.trim() : '';
-  const absolute = trimmed && trimmed !== '-' ? trimmed : null;
-  const usableMs = typeof atMs === 'number' && Number.isFinite(atMs) ? atMs : null;
-
-  if (absolute === null && usableMs === null) return null;
-
-  return {
-    absolute: absolute ?? formatInstantShort(usableMs as number),
-    relative: usableMs === null ? null : formatRelativeInstant(usableMs, nowMs, locale),
-  };
+  if (typeof atMs === 'number' && Number.isFinite(atMs)) {
+    return {
+      absolute: formatInstantShort(atMs, locale),
+      relative: formatRelativeInstant(atMs, nowMs, locale),
+    };
+  }
+  const label = fallbackLabel?.trim();
+  return label && label !== '-' ? { absolute: label, relative: null } : null;
 }

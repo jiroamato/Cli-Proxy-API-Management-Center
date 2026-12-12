@@ -27,7 +27,7 @@ import { useNow } from '@/hooks/useNow';
 import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
-import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
+import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
@@ -62,7 +62,6 @@ import {
 import {
   buildLedgerCredential,
   buildProviderSummary,
-  maskEmails,
   withRecordedMetrics,
   type LedgerCredential,
   type ProviderSummary,
@@ -78,6 +77,12 @@ import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
 import { useQuotaPools } from './hooks/useQuotaPools';
+import {
+  quotaDisplayNameNow,
+  setShowEmails,
+  useQuotaDisplayName,
+  useShowEmails,
+} from './showEmails';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
 import styles from './QuotaPage.module.scss';
 
@@ -99,9 +104,7 @@ export function QuotaPage() {
   const [viewMode, setViewMode] = useState<QuotaViewMode>(
     () => readQuotaUiState()?.viewMode ?? 'ledger'
   );
-  const [showEmails, setShowEmails] = useState<boolean>(
-    () => readQuotaUiState()?.showEmails ?? false
-  );
+  const showEmails = useShowEmails();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [layout, setLayout] = useState<CardLayout>(() => readCardLayout(QUOTA_CARD_LAYOUT_KEY));
@@ -266,13 +269,6 @@ export function QuotaPage() {
     writeQuotaUiState({ viewMode: next as QuotaViewMode });
   }, []);
 
-  const handleToggleEmails = useCallback(() => {
-    setShowEmails((prev) => {
-      writeQuotaUiState({ showEmails: !prev });
-      return !prev;
-    });
-  }, []);
-
   const handleLayoutChange = useCallback((next: CardLayout) => {
     setLayout(next);
     writeCardLayout(QUOTA_CARD_LAYOUT_KEY, next);
@@ -352,13 +348,10 @@ export function QuotaPage() {
     [pageItems]
   );
 
-  /** 文件名承载邮箱：默认打码；Devin 的身份后缀同样经过打码。 */
+  const nameOf = useQuotaDisplayName();
   const displayNameFor = useCallback(
-    (entry: QuotaFileEntry): string => {
-      const name = getQuotaDisplayName(entry.file);
-      return showEmails ? name : maskEmails(name);
-    },
-    [showEmails]
+    (entry: QuotaFileEntry): string => nameOf(entry.file),
+    [nameOf]
   );
 
   /* ---------- Quota burn: the tab's Claude and Codex credentials ---------- */
@@ -399,7 +392,10 @@ export function QuotaPage() {
   /* ---------- 加载与操作 ---------- */
 
   const { batchLoading, loadQuota } = useQuotaBatchLoader();
-  const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
+  const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(
+    disableControls,
+    quotaDisplayNameNow
+  );
 
   const pendingRefreshRef = useRef<number | null>(null);
   const prevLoadingRef = useRef(loading);
@@ -480,7 +476,6 @@ export function QuotaPage() {
         resolvedTheme={resolvedTheme}
         canRefresh={canUseActions && !entry.file.disabled}
         resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
-        displayName={displayNameFor(entry)}
         entranceDelayMs={cardEntranceDelay(index)}
         creditOverageSharedCount={
           entry.type === 'codex'
@@ -507,7 +502,7 @@ export function QuotaPage() {
         refreshing={loading || batchLoading}
         disableControls={disableControls}
         showEmails={showEmails}
-        onToggleEmails={handleToggleEmails}
+        onToggleEmails={() => setShowEmails(!showEmails)}
         onRefreshPage={handleRefreshPage}
       />
 

@@ -24,7 +24,7 @@ export function ClaudeResetGrantChoices({
   onSelect,
   soonestGrantId,
 }: ChoiceProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const name = useId();
   return (
     <fieldset className={styles.choices}>
@@ -53,7 +53,9 @@ export function ClaudeResetGrantChoices({
               <span>
                 {t('claude_reset.grant_expiry', {
                   date:
-                    expiry === null ? t('claude_reset.expiry_unknown') : formatInstantShort(expiry),
+                    expiry === null
+                      ? t('claude_reset.expiry_unknown')
+                      : formatInstantShort(expiry, i18n.resolvedLanguage),
                 })}
               </span>
               {/* Only Fable spends differently from what its row says; keep that visible. */}

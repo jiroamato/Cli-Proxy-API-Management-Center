@@ -8,14 +8,13 @@
  * cost, so editing a price re-prices history.
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconDollarSign, IconEye, IconEyeOff, IconRefreshCw } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { maskEmails } from '@/features/quota/ledger/model';
-import { readQuotaUiState, writeQuotaUiState } from '@/features/quota/uiState';
+import { setShowEmails, useEmailMask, useShowEmails } from '@/features/quota/showEmails';
 import { useRevealGroup } from '@/hooks/motion';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useConfigStore, useNotificationStore } from '@/stores';
@@ -75,8 +74,8 @@ export function UsagePage() {
   const revealRef = useRevealGroup<HTMLDivElement>();
 
   const [rangeId, setRangeId] = useState<UsageRangeId>(DEFAULT_RANGE);
-  // Shared with the quota page, so emails are masked or shown consistently.
-  const [showEmails, setShowEmails] = useState(() => readQuotaUiState()?.showEmails ?? false);
+  const showEmails = useShowEmails();
+  const displayAccount = useEmailMask();
   const [pricesOpen, setPricesOpen] = useState(false);
   const [pricesKey, setPricesKey] = useState(0);
   const [pendingPlanSaves, setPendingPlanSaves] = useState(0);
@@ -101,18 +100,6 @@ export function UsagePage() {
     };
   }, [data]);
 
-  const displayAccount = useCallback(
-    (account: string) => (showEmails ? account : maskEmails(account)),
-    [showEmails]
-  );
-
-  const handleToggleEmails = () => {
-    setShowEmails((prev) => {
-      writeQuotaUiState({ showEmails: !prev });
-      return !prev;
-    });
-  };
-
   const handleSavePlan = async (provider: string, account: string, monthlyUsd: number) => {
     setPendingPlanSaves((count) => count + 1);
     try {
@@ -130,8 +117,9 @@ export function UsagePage() {
   const handleEnable = async () => {
     setEnabling(true);
     try {
-      const live = await enableRecording();
-      if (!live) showNotification(t('usage.disabled.not_started'), 'warning');
+      const start = await enableRecording();
+      if (start === 'connection_changed') return;
+      if (start === 'not_started') showNotification(t('usage.disabled.not_started'), 'warning');
       // The config page caches the full config; make it pick up the new flag.
       void fetchConfig(true).catch(() => undefined);
     } catch (enableError) {
@@ -201,7 +189,7 @@ export function UsagePage() {
           <button
             type="button"
             className={styles.secondaryAction}
-            onClick={handleToggleEmails}
+            onClick={() => setShowEmails(!showEmails)}
             aria-pressed={showEmails}
           >
             {showEmails ? <IconEyeOff size={14} /> : <IconEye size={14} />}
