@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
-// Separate processes keep timezone changes out of the other rendering suites.
 const cases: { zone: string; date: number[]; hours: number; startHour?: number }[] = [
   { zone: 'Europe/Paris', date: [2026, 9, 25], hours: 25 },
   { zone: 'Europe/Paris', date: [2026, 2, 29], hours: 23 },
@@ -13,70 +12,89 @@ const cases: { zone: string; date: number[]; hours: number; startHour?: number }
   { zone: 'America/Santiago', date: [2026, 8, 6], hours: 23, startHour: 1 },
 ];
 
+// One child per zone: TZ is fixed at process start and Intl formatters are cached, so zones
+// cannot share a process.
+const renders = Object.fromEntries(
+  await Promise.all(
+    [...new Set(cases.map((c) => c.zone))].map(async (zone) => {
+      const dates = cases.filter((c) => c.zone === zone).map((c) => c.date);
+      const child = Bun.spawn({
+        cmd: [
+          process.execPath,
+          '--eval',
+          `
+            import { createElement } from 'react';
+            import { renderToStaticMarkup } from 'react-dom/server';
+            import './src/i18n/index';
+            import { QuotaTimeline } from './src/features/quota/components/QuotaTimeline';
+            import { timelineSpan, timelineCells, projectLane, HOUR_MS }
+              from './src/features/quota/quotaTimelineModel';
+            const output = {};
+            for (const date of ${JSON.stringify(dates)}) {
+              const now = new Date(date[0], date[1], date[2], 12).getTime();
+              const lane = {
+                name: 'fixture.json', displayName: 'Fixture', provider: 'codex',
+                anchorMs: new Date(date[0], date[1], date[2] + 1).getTime(),
+                periodHours: 168, remaining: 100, limits: [], resetCredits: [],
+              };
+              output[date.join('-')] = ['weekly', 'session'].map((mode) => {
+                const span = timelineSpan(mode, 0, now);
+                const cells = timelineCells(mode, span);
+                const props = {
+                  entries: [{ file: { name: 'fixture.json', type: 'codex' }, type: 'codex' }],
+                  displayNameFor: (entry) => entry.file.name,
+                  resolvedTheme: 'light', now, initialMode: mode,
+                  quotaFor: () => ({ status: 'success', windows: [{
+                    id: mode === 'weekly' ? 'weekly' : 'five-hour', label: 'Limit',
+                    usedPercent: 0, resetAtMs: lane.anchorMs,
+                    periodHours: mode === 'weekly' ? 168 : 5,
+                  }] }),
+                };
+                const markup = renderToStaticMarkup(createElement(QuotaTimeline, props));
+                const previousMarkup = renderToStaticMarkup(createElement(QuotaTimeline, {
+                  ...props, initialOffset: -2,
+                }));
+                return {
+                  mode, markup, previousMarkup, days: span.days,
+                  endHour: new Date(span.endMs).getHours(),
+                  offsetHours: [-1, 1].map((offset) =>
+                    new Date(timelineSpan(mode, offset, now).startMs).getHours()),
+                  hours: cells.map((cell) => cell.durationMs / HOUR_MS),
+                  localHours: cells.map((cell) => new Date(cell.at).getHours()),
+                  dates: cells.map((cell) => new Date(cell.at).getDate()),
+                  coveredMs: cells.reduce((sum, cell) => sum + cell.durationMs, 0),
+                  spanMs: span.endMs - span.startMs,
+                  midnightPercent: cells[0].durationMs / (span.endMs - span.startMs) * 100,
+                  windowEndPercent: projectLane(lane, span.startMs, span.endMs, now, 'weekly')
+                    .find((window) => window.endMs === lane.anchorMs).widthPercent,
+                };
+              });
+            }
+            console.log(JSON.stringify(output));
+          `,
+        ],
+        // fileURLToPath, not URL.pathname: the pathname is not a usable path on Windows.
+        cwd: fileURLToPath(new URL('..', import.meta.url)),
+        env: { ...process.env, TZ: zone },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        child.stdout.text(),
+        child.stderr.text(),
+        child.exited,
+      ]);
+      return [zone, { stdout, stderr, exitCode }] as const;
+    })
+  )
+);
+
 for (const { zone, date, hours, startHour = 0 } of cases) {
   test(`calendar columns and rendered labels across ${zone} ${date.join('-')}`, () => {
-    const result = Bun.spawnSync({
-      cmd: [
-        process.execPath,
-        '--eval',
-        `
-          import { createElement } from 'react';
-          import { renderToStaticMarkup } from 'react-dom/server';
-          import './src/i18n/index';
-          import { QuotaTimeline } from './src/features/quota/components/QuotaTimeline';
-          import { timelineSpan, timelineCells, projectLane, HOUR_MS }
-            from './src/features/quota/quotaTimelineModel';
-          const now = new Date(${date.join(',')}, 12).getTime();
-          const lane = {
-            name: 'fixture.json', displayName: 'Fixture', provider: 'codex',
-            anchorMs: new Date(${date[0]}, ${date[1]}, ${date[2] + 1}).getTime(),
-            periodHours: 168, remaining: 100, limits: [], resetCredits: [],
-          };
-          const output = ['weekly', 'session'].map((mode) => {
-            const span = timelineSpan(mode, 0, now);
-            const cells = timelineCells(mode, span);
-            const props = {
-              entries: [{ file: { name: 'fixture.json', type: 'codex' }, type: 'codex' }],
-              displayNameFor: (entry) => entry.file.name,
-              resolvedTheme: 'light', now, initialMode: mode,
-              quotaFor: () => ({ status: 'success', windows: [{
-                id: mode === 'weekly' ? 'weekly' : 'five-hour', label: 'Limit',
-                usedPercent: 0, resetAtMs: lane.anchorMs,
-                periodHours: mode === 'weekly' ? 168 : 5,
-              }] }),
-            };
-            const markup = renderToStaticMarkup(createElement(QuotaTimeline, props));
-            const previousMarkup = renderToStaticMarkup(createElement(QuotaTimeline, {
-              ...props, initialOffset: -2,
-            }));
-            return {
-              mode, markup, previousMarkup, days: span.days,
-              endHour: new Date(span.endMs).getHours(),
-              offsetHours: [-1, 1].map((offset) =>
-                new Date(timelineSpan(mode, offset, now).startMs).getHours()),
-              hours: cells.map((cell) => cell.durationMs / HOUR_MS),
-              localHours: cells.map((cell) => new Date(cell.at).getHours()),
-              dates: cells.map((cell) => new Date(cell.at).getDate()),
-              coveredMs: cells.reduce((sum, cell) => sum + cell.durationMs, 0),
-              spanMs: span.endMs - span.startMs,
-              midnightPercent: cells[0].durationMs / (span.endMs - span.startMs) * 100,
-              windowEndPercent: projectLane(lane, span.startMs, span.endMs, now, 'weekly')
-                .find((window) => window.endMs === lane.anchorMs).widthPercent,
-            };
-          });
-          console.log(JSON.stringify(output));
-        `,
-      ],
-      // fileURLToPath, not URL.pathname: the pathname is not a usable path on Windows.
-      cwd: fileURLToPath(new URL('..', import.meta.url)),
-      env: { ...process.env, TZ: zone },
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
-
-    expect(result.stderr.toString()).toBe('');
+    const result = renders[zone];
+    expect(result.stderr).toBe('');
     expect(result.exitCode).toBe(0);
-    const [weekly, session] = JSON.parse(result.stdout.toString());
+    const [weekly, session] = JSON.parse(result.stdout)[date.join('-')];
 
     expect(weekly.hours).toHaveLength(14);
     expect(weekly.hours[0]).toBe(hours);
