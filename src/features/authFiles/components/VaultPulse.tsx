@@ -29,6 +29,48 @@ const STATE_CLASS: Record<PulseState, string> = {
   problem: styles.barProblem,
 };
 
+const STATE_SEVERITY: Record<PulseState, number> = {
+  idle: 0,
+  live: 1,
+  warning: 2,
+  problem: 3,
+};
+
+const pulseState = (
+  file: AuthFileItem,
+  statusBarCache: Map<string, AuthFileStatusBarData>
+): PulseState => {
+  if (file.unavailable === true) return 'problem';
+  if (hasAuthFileStatusWarning(file)) return 'warning';
+  const statusData =
+    typeof file.authIndex === 'string' ? statusBarCache.get(file.authIndex) : undefined;
+  return statusData && statusData.totalSuccess + statusData.totalFailure > 0 ? 'live' : 'idle';
+};
+
+const worstPerSlot = (fleet: PulseBar[], slots: number): PulseBar[] => {
+  const bars: PulseBar[] = [];
+  fleet.forEach((bar, index) => {
+    const slot = Math.floor((index * slots) / fleet.length);
+    const held = bars[slot];
+    if (!held || STATE_SEVERITY[bar.state] > STATE_SEVERITY[held.state]) bars[slot] = bar;
+  });
+  return bars;
+};
+
+const buildPulse = (files: AuthFileItem[], statusBarCache: Map<string, AuthFileStatusBarData>) => {
+  const fleet = files.map<PulseBar>((file) => ({
+    key: file.name,
+    state: pulseState(file, statusBarCache),
+    disabled: file.disabled === true,
+  }));
+  const bars = worstPerSlot(fleet, Math.min(fleet.length, MAX_BARS));
+  return {
+    bars,
+    overflow: fleet.length - bars.length,
+    allIdle: fleet.every((bar) => bar.state === 'idle'),
+  };
+};
+
 /**
  * VaultPulse —— 凭证谱条，本页的签名元素。
  *
@@ -39,32 +81,14 @@ const STATE_CLASS: Record<PulseState, string> = {
  * 纯装饰-信息层（aria-hidden），文字等价信息由头部 meta 行承载。
  */
 export function VaultPulse({ files, statusBarCache }: VaultPulseProps) {
-  const bars = useMemo<PulseBar[]>(
-    () =>
-      files.slice(0, MAX_BARS).map((file) => {
-        const disabled = file.disabled === true;
-        let state: PulseState;
-        if (file.unavailable === true) {
-          state = 'problem';
-        } else if (hasAuthFileStatusWarning(file)) {
-          state = 'warning';
-        } else {
-          const authIndexKey = typeof file.authIndex === 'string' ? file.authIndex : null;
-          const statusData = authIndexKey ? statusBarCache.get(authIndexKey) : undefined;
-          const hasTraffic =
-            Boolean(statusData) &&
-            (statusData?.totalSuccess ?? 0) + (statusData?.totalFailure ?? 0) > 0;
-          state = hasTraffic ? 'live' : 'idle';
-        }
-        return { key: file.name, state, disabled };
-      }),
+  const { bars, overflow, allIdle } = useMemo(
+    () => buildPulse(files, statusBarCache),
     [files, statusBarCache]
   );
 
-  const overflow = files.length - bars.length;
   const delayStep = bars.length > 1 ? ENTRANCE_BUDGET_MS / (bars.length - 1) : 0;
 
-  if (bars.every((bar) => bar.state === 'idle')) {
+  if (allIdle) {
     return (
       <div className={styles.pulse} aria-hidden="true">
         <span className={styles.idleLine} />
@@ -78,6 +102,7 @@ export function VaultPulse({ files, statusBarCache }: VaultPulseProps) {
         {bars.map((bar, index) => (
           <span
             key={bar.key}
+            data-state={bar.state}
             className={`${styles.bar} ${STATE_CLASS[bar.state]} ${bar.disabled ? styles.barDisabled : ''}`}
             style={{ '--bar-delay': `${Math.round(index * delayStep)}ms` } as CSSProperties}
           />
