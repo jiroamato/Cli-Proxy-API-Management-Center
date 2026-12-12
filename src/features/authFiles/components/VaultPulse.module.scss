@@ -67,17 +67,6 @@
   height: 30%;
 }
 
-.overflow {
-  flex-shrink: 0;
-  font-family: $font-mono;
-  font-size: 11px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
-  line-height: 1;
-  padding-bottom: 1px;
-}
-
 .idleLine {
   flex: 1;
   height: 0;
