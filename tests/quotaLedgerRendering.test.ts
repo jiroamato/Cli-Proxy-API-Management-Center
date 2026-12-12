@@ -5,6 +5,7 @@ import i18n from '@/i18n';
 import { QuotaLedger } from '@/features/quota/components/QuotaLedger';
 import type { LedgerCredential, LedgerExtraLine } from '@/features/quota/ledger/model';
 import type { QuotaFileEntry } from '@/features/quota/logic';
+import { formatInstantShort } from '@/utils/quota';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -47,13 +48,14 @@ const lineElement = (html: string, label: string) => {
   );
   if (!match) throw new Error(`no line for ${label}`);
   const [, attributes, inner] = match;
+  const text = (markup: string) => markup.replace(/<[^>]+>/g, '');
   return {
     title: attributes.match(/ title="([^"]*)"/)?.[1] ?? null,
-    shown: inner
-      .replace(/<[^>]+>/g, '')
+    shown: text(inner)
       .split('·')
       .map((part) => part.trim())
       .join(' · '),
+    read: text(inner.replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, '')),
   };
 };
 
@@ -70,4 +72,12 @@ test('a clipped extra line carries everything it shows, countdown included, in i
     expect(title).toBe(shown);
   }
   expect(lineElement(html, 'Reset 1').shown).toContain('in 8 days');
+});
+
+test('a countdown line reads as separate words once its decorative dots are skipped', () => {
+  const atMs = Date.now() + 8 * DAY;
+  const html = renderExtraLines([{ id: 'credit', text: 'Reset 1', atMs }]);
+  expect(lineElement(html, 'Reset 1').read).toBe(
+    `Reset 1 in 8 days ${formatInstantShort(atMs, 'en')}`
+  );
 });
