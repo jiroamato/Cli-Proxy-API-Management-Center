@@ -241,8 +241,7 @@ function PoolStats({ view, nowMs }: { view: PoolView; nowMs: number }) {
   const labelFor = (key: string) =>
     view.accounts.find((account) => account.key === key)?.label ?? key;
   const locale = i18n.resolvedLanguage;
-  const instant = (atMs: number) =>
-    describeLedgerReset({ resetAtMs: atMs, resetLabel: null }, nowMs, locale);
+  const instant = (atMs: number) => describeLedgerReset(atMs, nowMs, locale);
   // A forecast horizon under two days away needs its time of day to mean anything.
   const notBefore = (untilMs: number) =>
     t('quota_management.pool_not_before', {

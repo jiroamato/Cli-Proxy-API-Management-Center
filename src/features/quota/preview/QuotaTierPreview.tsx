@@ -59,7 +59,6 @@ const codexWindow = (
   id,
   label,
   usedPercent,
-  resetLabel: '',
   resetAtMs: Date.now() + resetInMs,
   periodHours,
 });
@@ -136,7 +135,6 @@ const claudeQuota = (planType: string, used: [number, number]): ClaudeQuotaState
       id: 'five-hour',
       label: '5 小时',
       usedPercent: used[0],
-      resetLabel: '',
       resetAtMs: Date.now() + 2 * HOUR_MS,
       periodHours: 5,
     },
@@ -144,7 +142,6 @@ const claudeQuota = (planType: string, used: [number, number]): ClaudeQuotaState
       id: 'seven-day',
       label: '每周 · 全部模型',
       usedPercent: used[1],
-      resetLabel: '',
       resetAtMs: Date.now() + 3 * DAY_MS,
       periodHours: 168,
     },

@@ -695,8 +695,7 @@
     "weekly_limit": "Haftalık Sınır",
     "monthly_limit": "Aylık Sınır",
     "limit_window": "{{duration}} Sınırı",
-    "limit_index": "Sınır #{{index}}",
-    "reset_hint": "{{hint}} Sonra Sıfırlanır"
+    "limit_index": "Sınır #{{index}}"
   },
   "xai_quota": {
     "title": "Grok Kotası",

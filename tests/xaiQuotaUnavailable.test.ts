@@ -16,7 +16,6 @@ import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import {
   buildXaiBillingSummary,
   formatInstantShort,
-  formatQuotaResetTime,
   mergeXaiBillingSummaries,
   resolveXaiSubscriptionPlan,
 } from '@/utils/quota';
@@ -101,7 +100,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     const markup = render(quota);
 
     expect(markup).toContain('Usage unavailable from xAI');
-    expect(markup).toContain(formatQuotaResetTime(WEEKLY_PERIOD_END, 'en'));
+    expect(markup).toContain(formatInstantShort(Date.parse(WEEKLY_PERIOD_END), 'en'));
     expect(markup).not.toContain('Used --');
     expect(markup).not.toContain('Used 0%');
     // Zero-budget zero-used monthly row is hidden while weekly data exists.
@@ -156,7 +155,7 @@ describe('XaiQuotaBody unavailable weekly usage', () => {
     const markup = render(quota);
     expect(markup).toContain('Monthly credits');
     expect(markup).toContain('Usage unavailable from xAI');
-    expect(markup).toContain(formatQuotaResetTime(WEEKLY_PERIOD_END, 'en'));
+    expect(markup).toContain(formatInstantShort(Date.parse(WEEKLY_PERIOD_END), 'en'));
   });
 
   test.each([0, 37])('preserves explicit weekly usage %i with monthly spending', (percent) => {

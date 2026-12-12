@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { XaiBillingSummary, XaiQuotaState } from '@/types';
-import { buildResetDisplay, formatQuotaResetTime, parseIsoToMs } from '@/utils/quota';
+import { buildResetDisplay, parseIsoToMs } from '@/utils/quota';
 import { useNow } from '@/hooks/useNow';
 import { planValueClassForTier, resolveXaiCardTier } from '../../cardTier';
 import { QuotaMeter } from '../../components/QuotaMeter';
@@ -112,12 +112,7 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
       ? Math.max(0, Math.min(100, billing.usagePercent))
       : null;
   const weeklyRemaining = weeklyUsed === null ? null : Math.max(0, Math.min(100, 100 - weeklyUsed));
-  const weeklyReset = buildResetDisplay(
-    formatQuotaResetTime(billing.periodEnd, locale),
-    billing.resetAtMs,
-    now,
-    locale
-  );
+  const weeklyReset = buildResetDisplay(null, billing.resetAtMs, now, locale);
   const weeklyResetDisplay = weeklyReset && {
     ...weeklyReset,
     absolute: t('xai_quota.reset_at', { time: weeklyReset.absolute }),

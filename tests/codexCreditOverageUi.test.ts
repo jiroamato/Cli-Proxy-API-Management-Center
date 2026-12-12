@@ -90,7 +90,6 @@ describe('CodexQuotaBody host slot', () => {
           id: 'five-hour',
           label: '5-hour limit',
           usedPercent: 10,
-          resetLabel: '-',
           resetAtMs: null,
           periodHours: 5,
         },

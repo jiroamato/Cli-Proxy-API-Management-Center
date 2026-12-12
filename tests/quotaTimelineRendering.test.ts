@@ -237,7 +237,7 @@ describe('QuotaTimeline dates', () => {
       })
     );
 
-    const ledger = describeLedgerReset({ resetAtMs, resetLabel: null }, baseProps.now, language);
+    const ledger = describeLedgerReset(resetAtMs, baseProps.now, language);
     expect(markup).toContain(`75% · ${ledger?.absolute}`);
   });
 });

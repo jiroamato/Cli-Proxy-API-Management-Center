@@ -328,7 +328,6 @@ describe('summary strip', () => {
           label: '7-day limit',
           remainingPercent: 35,
           resetAtMs: NOW + 50 * HOUR,
-          resetLabel: null,
           periodHours: 168,
         },
       ],

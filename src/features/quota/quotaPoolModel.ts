@@ -262,7 +262,6 @@ export function recordedLedgerMetrics(
         label: labelFor(pool),
         remainingPercent: 100 - last.usedPercent,
         resetAtMs: last.resetsAtMs,
-        resetLabel: null,
         periodHours: pool.periodMs / HOUR_MS,
       },
     ];

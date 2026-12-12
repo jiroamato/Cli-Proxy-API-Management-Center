@@ -51,11 +51,7 @@ function SegmentedBar({ segments }: { segments: (number | null)[] }) {
 
 function ResetLine({ metric, nowMs }: { metric: SummaryMetric; nowMs: number }) {
   const { t, i18n } = useTranslation();
-  const reset = describeLedgerReset(
-    { resetAtMs: metric.soonestResetMs, resetLabel: null },
-    nowMs,
-    i18n.resolvedLanguage
-  );
+  const reset = describeLedgerReset(metric.soonestResetMs, nowMs, i18n.resolvedLanguage);
   if (!reset) return <p className={styles.resetMuted}>{t('quota_management.reset_none')}</p>;
   return (
     <p className={styles.reset}>

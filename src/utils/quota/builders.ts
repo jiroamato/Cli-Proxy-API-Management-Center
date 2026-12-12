@@ -142,50 +142,6 @@ function toInt(value: unknown): number | null {
 
 type KimiRowLabel = Pick<KimiQuotaRow, 'label' | 'labelKey' | 'labelParams'>;
 
-function formatKimiResetDuration(totalMinutes: number): string {
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
-
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
-  if (hours > 0) return `${hours}h`;
-  if (minutes > 0) return `${minutes}m`;
-  return '<1m';
-}
-
-function kimiResetHint(data: Record<string, unknown>): string | undefined {
-  const absoluteKeys = ['reset_at', 'resetAt', 'reset_time', 'resetTime'];
-  for (const key of absoluteKeys) {
-    const raw = data[key];
-    if (typeof raw === 'string' && raw.trim()) {
-      try {
-        const truncated = raw.replace(/(\.\d{6})\d+/, '$1');
-        const date = new Date(truncated);
-        if (Number.isNaN(date.getTime())) continue;
-        const now = Date.now();
-        const delta = date.getTime() - now;
-        if (delta <= 0) return undefined;
-        const totalMinutes = Math.floor(delta / 60000);
-        return formatKimiResetDuration(totalMinutes);
-      } catch {
-        continue;
-      }
-    }
-  }
-
-  const relativeKeys = ['reset_in', 'resetIn', 'ttl'];
-  for (const key of relativeKeys) {
-    const raw = toInt(data[key]);
-    if (raw !== null && raw > 0) {
-      const totalMinutes = Math.floor(raw / 60);
-      return formatKimiResetDuration(totalMinutes);
-    }
-  }
-
-  return undefined;
-}
-
 type KimiTimeUnit = 'second' | 'minute' | 'hour' | 'day' | 'week';
 
 /** Kimi currently sends protobuf-style values such as TIME_UNIT_MINUTE. */
@@ -251,13 +207,7 @@ function kimiLimitLabel(
   };
 }
 
-/**
- * Absolute reset instant for a Kimi row.
- *
- * Kimi sends either an absolute timestamp or a relative countdown; the display
- * hint collapses both to something like "3h 20m", which can't be positioned on
- * a timeline. This keeps the instant.
- */
+/** Reset instant for a Kimi row, from an absolute timestamp or a relative countdown. */
 function kimiResetMs(data: Record<string, unknown>): number | null {
   const absolute = resolveResetMs([data.reset_at, data.resetAt, data.reset_time, data.resetTime]);
   if (absolute !== null) return absolute;
@@ -303,7 +253,6 @@ function toKimiUsageRow(
   | (KimiRowLabel & {
       used: number;
       limit: number;
-      resetHint?: string;
       resetAtMs?: number | null;
       periodHours?: number | null;
     })
@@ -325,7 +274,6 @@ function toKimiUsageRow(
     ...label,
     used: used ?? 0,
     limit: limit ?? 0,
-    resetHint: kimiResetHint(data),
     resetAtMs: kimiResetMs(data),
     periodHours: kimiPeriodHours(
       explicitLabel || fallbackLabel.label || fallbackLabel.labelKey,

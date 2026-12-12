@@ -54,11 +54,7 @@ const fillClassFor = (percent: number): string =>
 
 function Countdown({ atMs, nowMs }: { atMs: number; nowMs: number }) {
   const { i18n } = useTranslation();
-  const reset = describeLedgerReset(
-    { resetAtMs: atMs, resetLabel: null },
-    nowMs,
-    i18n.resolvedLanguage
-  );
+  const reset = describeLedgerReset(atMs, nowMs, i18n.resolvedLanguage);
   if (!reset) return null;
   return (
     <>
@@ -74,7 +70,7 @@ function Countdown({ atMs, nowMs }: { atMs: number; nowMs: number }) {
 function MetricCell({ metric, nowMs }: { metric: LedgerMetric; nowMs: number }) {
   const { t, i18n } = useTranslation();
   const remaining = metric.remainingPercent;
-  const reset = describeLedgerReset(metric, nowMs, i18n.resolvedLanguage);
+  const reset = describeLedgerReset(metric.resetAtMs, nowMs, i18n.resolvedLanguage);
   return (
     <div className={styles.metric}>
       <div className={styles.metricHead}>
@@ -102,17 +98,13 @@ function MetricCell({ metric, nowMs }: { metric: LedgerMetric; nowMs: number }) 
       </div>
       <p className={styles.reset}>
         {reset ? (
-          reset.relative ? (
-            <>
-              <span className={styles.resetRelative}>{reset.relative}</span>
-              <span className={styles.dot} aria-hidden="true">
-                ·
-              </span>
-              <span>{reset.absolute}</span>
-            </>
-          ) : (
+          <>
+            <span className={styles.resetRelative}>{reset.relative}</span>
+            <span className={styles.dot} aria-hidden="true">
+              ·
+            </span>
             <span>{reset.absolute}</span>
-          )
+          </>
         ) : (
           <span className={styles.resetMuted}>{t('quota_management.reset_none')}</span>
         )}

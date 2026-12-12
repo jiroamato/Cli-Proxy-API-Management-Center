@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import type { CodexQuotaState } from '@/types';
 import { buildResetDisplay, parseIsoToMs, resolveResetMs } from '@/utils/quota';
 import { resolveTimeZoneLabel } from '@/utils/time/timezone';
-import { formatDateTimeValue } from '@/utils/format';
 import { useNow } from '@/hooks/useNow';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
@@ -33,7 +32,6 @@ export function CodexQuotaBody({
   );
   const windows = quota.windows ?? [];
   const planType = quota.planType ?? null;
-  const subscriptionActiveUntil = quota.subscriptionActiveUntil ?? null;
   const creditBalance = quota.creditBalance ?? null;
   const creditsUnlimited = quota.creditsUnlimited === true;
   const rateLimitResetCreditsAvailableCount = quota.rateLimitResetCreditsAvailableCount ?? null;
@@ -43,18 +41,12 @@ export function CodexQuotaBody({
   const planLabel = getCodexPlanLabel(t, planType);
   const planValueClass = planValueClassForTier(resolveCodexCardTier(planType), classes);
 
-  // Renewal was the one date on this card in a different shape (a full
-  // toLocaleString). Reformatted from the instant so it reads like the rest,
-  // falling back to the old rendering when the payload isn't parseable.
-  const subscriptionMs = resolveResetMs([subscriptionActiveUntil]);
-  const expiryDisplay = subscriptionActiveUntil
-    ? buildResetDisplay(
-        subscriptionMs === null ? formatDateTimeValue(subscriptionActiveUntil) : null,
-        subscriptionMs,
-        now,
-        locale
-      )
-    : null;
+  const expiryDisplay = buildResetDisplay(
+    null,
+    resolveResetMs([quota.subscriptionActiveUntil ?? null]),
+    now,
+    locale
+  );
 
   return (
     <>
@@ -155,7 +147,7 @@ export function CodexQuotaBody({
           const windowLabel = window.labelKey
             ? t(window.labelKey, window.labelParams as Record<string, string | number>)
             : window.label;
-          const resetDisplay = buildResetDisplay(window.resetLabel, window.resetAtMs, now, locale);
+          const resetDisplay = buildResetDisplay(null, window.resetAtMs, now, locale);
 
           const soon = window.id === soonestRowId;
 

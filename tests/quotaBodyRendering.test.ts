@@ -52,7 +52,6 @@ describe('CodexQuotaBody', () => {
         id: 'primary',
         label: '5-hour limit',
         usedPercent: 38,
-        resetLabel: '08-02 18:00',
         resetAtMs: now + 3 * HOUR_MS,
         periodHours: 5,
       },
@@ -134,7 +133,6 @@ describe('CodexQuotaBody', () => {
     const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
 
     expect(markup).toContain(formatInstantShort(now + 3 * HOUR_MS, 'en'));
-    expect(markup).not.toContain('08-02 18:00');
     expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
   });
@@ -197,17 +195,17 @@ describe('CodexQuotaBody', () => {
     expect(markup).not.toContain('Soon');
   });
 
-  test('keeps the baked label alone when the store entry predates resetAtMs', () => {
-    const stale: CodexQuotaState = {
+  test('renders no reset for a window without an instant', () => {
+    const noReset: CodexQuotaState = {
       ...quota,
-      windows: [{ ...quota.windows[0], resetAtMs: undefined, periodHours: undefined }],
+      windows: [{ ...quota.windows[0], resetAtMs: null }],
       rateLimitResetCredits: [],
       rateLimitResetCreditsAvailableCount: null,
     };
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: stale, classes }));
+    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: noReset, classes }));
 
-    expect(markup).toContain('08-02 18:00');
-    expect(markup).not.toContain('quotaResetRelative');
+    expect(markup).toContain('62%');
+    expect(markup).not.toContain('quotaReset');
   });
 });
 
@@ -222,7 +220,6 @@ describe('KimiQuotaBody', () => {
           label: 'Weekly limit',
           used: 34,
           limit: 100,
-          resetHint: '3h',
           resetAtMs,
           periodHours: 168,
         },
@@ -233,7 +230,6 @@ describe('KimiQuotaBody', () => {
     expect(markup).toContain(formatInstantShort(resetAtMs, 'en'));
     expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
-    expect(markup).not.toContain('resets in 3h');
   });
 });
 
@@ -246,7 +242,6 @@ describe('ClaudeQuotaBody', () => {
           id: 'five_hour',
           label: '5-hour',
           usedPercent: 12,
-          resetLabel: '08-02 17:00',
           resetAtMs: now + 2 * HOUR_MS,
           periodHours: 5,
         },
@@ -254,7 +249,6 @@ describe('ClaudeQuotaBody', () => {
           id: 'seven_day',
           label: '7-day',
           usedPercent: 60,
-          resetLabel: '08-06 04:00',
           resetAtMs: now + 4 * DAY_MS,
           periodHours: 168,
         },
@@ -264,7 +258,6 @@ describe('ClaudeQuotaBody', () => {
 
     expect(markup).toContain(formatInstantShort(now + 2 * HOUR_MS, 'en'));
     expect(markup).toContain(formatInstantShort(now + 4 * DAY_MS, 'en'));
-    expect(markup).not.toContain('08-02 17:00');
     expect(markup).toMatch(/2 hours/);
     expect(markup).toMatch(/4 days/);
   });

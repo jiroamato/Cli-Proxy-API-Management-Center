@@ -172,7 +172,7 @@ export function ClaudeQuotaBody({
           const percentLabel = remaining === null ? '--' : `${Math.round(remaining)}%`;
           const windowLabel = window.labelKey ? t(window.labelKey) : window.label;
           const resetDisplay = buildResetDisplay(
-            window.resetLabel,
+            null,
             window.resetAtMs,
             now,
             i18n.resolvedLanguage

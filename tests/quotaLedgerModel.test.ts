@@ -34,7 +34,6 @@ const metric = (overrides: Partial<LedgerMetric> & { id: string }): LedgerMetric
   label: overrides.id,
   remainingPercent: 100,
   resetAtMs: null,
-  resetLabel: null,
   periodHours: 168,
   ...overrides,
 });
@@ -94,7 +93,6 @@ describe('buildLedgerCredential', () => {
           label: '',
           labelKey: 'claude_quota.five_hour',
           usedPercent: 7,
-          resetLabel: '09-11 23:50',
           resetAtMs: NOW + 3 * 60 * 60 * 1000,
           periodHours: 5,
         },
@@ -103,7 +101,6 @@ describe('buildLedgerCredential', () => {
           label: '',
           labelKey: 'claude_quota.seven_day_fable',
           usedPercent: 42,
-          resetLabel: '09-12 23:00',
           resetAtMs: NOW + DAY,
           periodHours: 168,
         },
@@ -127,7 +124,6 @@ describe('buildLedgerCredential', () => {
           label: '',
           labelKey: 'codex_quota.secondary_window',
           usedPercent: 83,
-          resetLabel: '',
           resetAtMs: NOW + 2 * DAY,
           periodHours: 168,
         },
@@ -312,7 +308,6 @@ describe('buildLedgerCredential', () => {
         label: 'copilot_quota.premium',
         remainingPercent: 40,
         resetAtMs: null,
-        resetLabel: null,
         periodHours: null,
       },
     ]);
@@ -368,7 +363,6 @@ describe('buildLedgerCredential', () => {
         label: 'gemini-pro · REQUESTS',
         remainingPercent: 37.5,
         resetAtMs: NOW + DAY,
-        resetLabel: null,
         periodHours: null,
       },
     ]);
@@ -381,17 +375,13 @@ describe('buildLedgerCredential', () => {
 
 describe('describeLedgerReset', () => {
   test('countdown leads, instant follows', () => {
-    const display = describeLedgerReset({ resetAtMs: NOW + DAY, resetLabel: null }, NOW, 'en');
+    const display = describeLedgerReset(NOW + DAY, NOW, 'en');
     expect(display?.relative).toBe('in 1 day');
     expect(display?.absolute).toMatch(/\d{2}/);
   });
 
-  test('falls back to the baked label, then to nothing', () => {
-    expect(describeLedgerReset({ resetAtMs: null, resetLabel: 'soon' }, NOW)).toEqual({
-      relative: null,
-      absolute: 'soon',
-    });
-    expect(describeLedgerReset({ resetAtMs: null, resetLabel: null }, NOW)).toBeNull();
+  test('describes nothing without an instant', () => {
+    expect(describeLedgerReset(null, NOW, 'en')).toBeNull();
   });
 });
 

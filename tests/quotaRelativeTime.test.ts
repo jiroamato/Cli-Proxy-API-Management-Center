@@ -6,7 +6,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   buildResetDisplay,
   formatInstantShort,
-  formatQuotaResetTime,
   formatRelativeInstant,
   relativeTimeParts,
 } from '@/utils/quota';
@@ -92,11 +91,6 @@ describe('formatInstantShort', () => {
     expect(formatInstantShort(afterMidnight, 'ko', 'time')).toBe('00:05');
   });
 
-  test('matches the reset labels baked from a timestamp', () => {
-    const iso = new Date(2026, 7, 13, 14, 30).toISOString();
-    expect(formatInstantShort(new Date(iso).getTime(), 'en')).toBe(formatQuotaResetTime(iso, 'en'));
-  });
-
   test('falls back instead of throwing on an unusable locale tag', () => {
     expect(formatInstantShort(at, 'not-a-locale!!')).toMatch(/15\D04/);
   });
@@ -107,14 +101,14 @@ describe('formatInstantShort', () => {
 });
 
 describe('buildResetDisplay', () => {
-  test('formats the instant in the UI language over a baked label', () => {
+  test('formats the instant in the UI language over the fallback text', () => {
     const display = buildResetDisplay('08-13 14:30', NOW + 11 * DAY_MS, NOW, 'en');
     expect(display?.absolute).toBe(formatInstantShort(NOW + 11 * DAY_MS, 'en'));
     expect(display?.relative).toContain('11 days');
   });
 
-  test('keeps the baked label alone when the instant is missing', () => {
-    // A store entry cached by an older build carries resetLabel but no resetAtMs.
+  test('shows the fallback text alone when the instant is missing', () => {
+    // A Codex reset credit whose expiry string does not parse.
     expect(buildResetDisplay('08-13 14:30', null, NOW, 'en')).toEqual({
       absolute: '08-13 14:30',
       relative: null,
@@ -122,7 +116,7 @@ describe('buildResetDisplay', () => {
     expect(buildResetDisplay('08-13 14:30', undefined, NOW, 'en')?.relative).toBeNull();
   });
 
-  test('derives the absolute half from the instant when no label was baked', () => {
+  test('derives the absolute half from the instant when no fallback text is given', () => {
     const at = NOW + 2 * HOUR_MS;
     const display = buildResetDisplay(undefined, at, NOW, 'en');
     expect(display?.absolute).toBe(formatInstantShort(at, 'en'));
@@ -133,11 +127,11 @@ describe('buildResetDisplay', () => {
     expect(buildResetDisplay(undefined, null, NOW, 'en')).toBeNull();
     expect(buildResetDisplay('', null, NOW, 'en')).toBeNull();
     expect(buildResetDisplay('   ', null, NOW, 'en')).toBeNull();
-    // '-' is the providers' own placeholder for "no reset known".
+    // '-' reads as "no reset known".
     expect(buildResetDisplay('-', null, NOW, 'en')).toBeNull();
   });
 
-  test('treats a placeholder label with a real instant as renderable', () => {
+  test('treats placeholder fallback text with a real instant as renderable', () => {
     const display = buildResetDisplay('-', NOW + DAY_MS, NOW, 'en');
     expect(display?.absolute).toBe(formatInstantShort(NOW + DAY_MS, 'en'));
     expect(display?.relative).toContain('1 day');
