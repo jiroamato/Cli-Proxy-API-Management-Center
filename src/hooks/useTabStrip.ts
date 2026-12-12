@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { prefersReducedMotion } from './motion';
 
 type ScrollStrip = Pick<HTMLElement, 'scrollWidth' | 'clientWidth' | 'scrollLeft'>;
+type Span = Pick<DOMRect, 'left' | 'right'>;
 type StripWheelEvent = Pick<
   WheelEvent,
   'deltaX' | 'deltaY' | 'deltaMode' | 'ctrlKey' | 'defaultPrevented' | 'preventDefault'
@@ -25,6 +26,8 @@ export function scrollTabStrip(strip: ScrollStrip, event: StripWheelEvent): void
 }
 
 const FRACTIONAL_SCROLL_SLACK = 1;
+const FADE_WIDTH = 32;
+const SELECTED_TAB = '[aria-selected="true"], [aria-pressed="true"]';
 
 export function hiddenEdges({ scrollWidth, clientWidth, scrollLeft }: Readonly<ScrollStrip>) {
   return {
@@ -33,8 +36,32 @@ export function hiddenEdges({ scrollWidth, clientWidth, scrollLeft }: Readonly<S
   };
 }
 
+export function isClearOfFades(strip: Readonly<ScrollStrip>, view: Span, tab: Span): boolean {
+  const edges = hiddenEdges(strip);
+  return (
+    tab.left >= view.left + (edges.start ? FADE_WIDTH : 0) - FRACTIONAL_SCROLL_SLACK &&
+    tab.right <= view.right - (edges.end ? FADE_WIDTH : 0) + FRACTIONAL_SCROLL_SLACK
+  );
+}
+
+function centerTab(strip: HTMLElement, tab: Element) {
+  const stripRect = strip.getBoundingClientRect();
+  const tabRect = tab.getBoundingClientRect();
+  strip.scrollTo({
+    left: strip.scrollLeft + tabRect.left - stripRect.left - (stripRect.width - tabRect.width) / 2,
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+  });
+}
+
+function revealTab(strip: HTMLElement, tab: Element | null) {
+  if (tab && !isClearOfFades(strip, strip.getBoundingClientRect(), tab.getBoundingClientRect())) {
+    centerTab(strip, tab);
+  }
+}
+
 export function useTabStrip(revealKey: string) {
   const ref = useRef<HTMLDivElement>(null);
+  const revealedKey = useRef<string | null>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
 
   const measure = useCallback(() => {
@@ -49,30 +76,37 @@ export function useTabStrip(revealKey: string) {
     const strip = ref.current;
     if (!strip) return;
     const onWheel = (event: WheelEvent) => scrollTabStrip(strip, event);
+    const onFocus = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.matches(':focus-visible')) {
+        revealTab(strip, event.target);
+      }
+    };
+    const onResize = () => {
+      measure();
+      revealTab(strip, strip.querySelector(SELECTED_TAB));
+    };
     // React delegates wheel events passively; use a local listener to prevent page scrolling.
     strip.addEventListener('wheel', onWheel, { passive: false });
     strip.addEventListener('scroll', measure, { passive: true });
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    strip.addEventListener('focusin', onFocus);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     observer?.observe(strip);
     return () => {
       strip.removeEventListener('wheel', onWheel);
       strip.removeEventListener('scroll', measure);
+      strip.removeEventListener('focusin', onFocus);
       observer?.disconnect();
     };
   }, [measure]);
 
   useEffect(() => {
     const strip = ref.current;
-    const tab = strip?.querySelector('[aria-selected="true"], [aria-pressed="true"]');
-    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
-    const stripRect = strip.getBoundingClientRect();
-    const tabRect = tab.getBoundingClientRect();
-    strip.scrollTo({
-      left:
-        strip.scrollLeft + tabRect.left - stripRect.left - (stripRect.width - tabRect.width) / 2,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
-  }, [revealKey]);
+    if (!strip || revealedKey.current === revealKey) return;
+    const tab = strip.querySelector(SELECTED_TAB);
+    if (!tab) return;
+    revealedKey.current = revealKey;
+    centerTab(strip, tab);
+  });
 
   return {
     ref,
