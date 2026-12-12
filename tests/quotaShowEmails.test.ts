@@ -1,15 +1,11 @@
-/**
- * Every quota surface that names a credential follows the "Show emails"
- * setting, which is off by default.
- */
-
-import { afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
 import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
 import { QUOTA_ADAPTERS, type QuotaAdapter } from '@/features/quota/providers';
 import { buildCodexCreditOverageContext } from '@/features/quota/providers/codex/creditOverage';
+import { setShowEmails, useShowEmails } from '@/features/quota/showEmails';
 import { useNotificationStore, useQuotaStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
 
@@ -21,8 +17,6 @@ const codexFile: AuthFileItem = {
   auth_index: 'idx-a',
   chatgpt_account_id: 'acct-1',
 };
-const MASKED_CLAUDE = 'claude-b•••@e•••.com.json';
-const MASKED_CODEX = 'codex-a•••@e•••.com-plus.json';
 
 const initialNotifications = useNotificationStore.getState();
 const initialQuota = useQuotaStore.getState();
@@ -32,6 +26,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  setShowEmails(false);
   useNotificationStore.setState(initialNotifications);
   useQuotaStore.setState(initialQuota);
 });
@@ -48,8 +43,30 @@ function renderHook<T>(useHook: () => T): T {
 
 const lastToast = () => useNotificationStore.getState().notifications.at(-1)?.message;
 
-describe('quota surfaces with emails hidden by default', () => {
-  test.each(['success', 'error'] as const)('the %s toast of a refresh', async (outcome) => {
+test('emails stay hidden until the operator shows them', () => {
+  expect(renderHook(useShowEmails)).toBe(false);
+});
+
+describe.each([
+  {
+    showEmails: false,
+    claude: 'claude-b•••@e•••.com.json',
+    codex: 'codex-a•••@e•••.com-plus.json',
+    account: 'a•••@e•••.com',
+  },
+  {
+    showEmails: true,
+    claude: 'claude-bob@example.com.json',
+    codex: 'codex-alice@example.com-plus.json',
+    account: 'alice@example.com',
+  },
+])('with showEmails $showEmails', ({ showEmails, claude, codex, account }) => {
+  beforeEach(() => setShowEmails(showEmails));
+
+  test.each([
+    ['success', `Quota refreshed for "${claude}"`],
+    ['error', `Failed to refresh quota for "${claude}": boom`],
+  ])('a refresh %s toast names the credential', async (outcome, toast) => {
     const adapter: QuotaAdapter = {
       ...QUOTA_ADAPTERS.claude,
       enrichQuota: undefined,
@@ -62,53 +79,43 @@ describe('quota surfaces with emails hidden by default', () => {
 
     await renderHook(() => useQuotaActions(false)).refreshQuota(claudeFile, adapter);
 
-    expect(lastToast()).toContain(MASKED_CLAUDE);
-    expect(lastToast()).not.toContain('bob@example.com');
+    expect(lastToast()).toBe(toast);
   });
 
-  test.each(['success', 'error'] as const)(
-    'the Codex reset dialog and its %s toast',
-    async (outcome) => {
-      useQuotaStore.setState({
-        codexQuota: {
-          [codexFile.name]: {
-            status: 'success',
-            windows: [],
-            rateLimitResetCreditsAvailableCount: 1,
-            rateLimitResetCredits: [
-              {
-                id: 'credit',
-                status: 'available',
-                grantedAt: '',
-                expiresAt: '2099-01-01T00:00:00Z',
-              },
-            ],
-          },
+  test.each([
+    ['success', `Reset Codex quota for "${codex}"`],
+    ['error', `Failed to reset Codex quota for "${codex}": boom`],
+  ])('the Codex reset dialog and its %s toast name the credential', async (outcome, toast) => {
+    useQuotaStore.setState({
+      codexQuota: {
+        [codexFile.name]: {
+          status: 'success',
+          windows: [],
+          rateLimitResetCreditsAvailableCount: 1,
+          rateLimitResetCredits: [
+            { id: 'credit', status: 'available', grantedAt: '', expiresAt: '2099-01-01T00:00:00Z' },
+          ],
         },
-      });
-      const resetQuota = mock(async () => {
-        if (outcome === 'error') throw new Error('boom');
-        return { status: 'success' as const, windows: [] };
-      });
+      },
+    });
+    const resetQuota = mock(async () => {
+      if (outcome === 'error') throw new Error('boom');
+      return { status: 'success' as const, windows: [] };
+    });
 
-      renderHook(() => useQuotaActions(false)).resetQuota(codexFile, {
-        ...QUOTA_ADAPTERS.codex,
-        resetQuota,
-      });
-      const options = useNotificationStore.getState().confirmation.options!;
-      const dialog = renderToStaticMarkup(options.message);
-      await options.onConfirm();
+    renderHook(() => useQuotaActions(false)).resetQuota(codexFile, {
+      ...QUOTA_ADAPTERS.codex,
+      resetQuota,
+    });
+    const options = useNotificationStore.getState().confirmation.options!;
+    const dialog = renderToStaticMarkup(options.message);
+    await options.onConfirm();
 
-      expect(dialog).toContain(MASKED_CODEX);
-      expect(dialog).not.toContain('alice@example.com');
-      expect(lastToast()).toContain(MASKED_CODEX);
-      expect(lastToast()).not.toContain('alice@example.com');
-    }
-  );
+    expect(dialog).toContain(`the Codex quota for &quot;${codex}&quot;.`);
+    expect(lastToast()).toBe(toast);
+  });
 
-  test('the account named by the Codex credit overage dialog and its toast', () => {
-    expect(buildCodexCreditOverageContext(codexFile, undefined)?.accountLabel).toBe(
-      'a•••@e•••.com'
-    );
+  test('the Codex credit overage dialog and its toast name the account', () => {
+    expect(buildCodexCreditOverageContext(codexFile, undefined)?.accountLabel).toBe(account);
   });
 });

@@ -30,6 +30,7 @@ import {
   getStatusFromError,
   resolveCodexChatgptAccountId,
 } from '@/utils/quota';
+import { maskEmailsUnlessShownNow } from '../../showEmails';
 import { buildCodexRequestHeader } from './data';
 
 export type CodexCreditOverageErrorCode =
@@ -344,7 +345,7 @@ export function buildCodexCreditOverageContext(
     accountId,
     connectionRevision: apiClient.getConnectionRevision(),
     cacheGeneration: useQuotaStore.getState().cacheGeneration,
-    accountLabel: file.email?.trim() || file.name,
+    accountLabel: maskEmailsUnlessShownNow(file.email?.trim() || file.name),
     creditBalance: quota?.creditBalance ?? null,
     creditsUnlimited: quota?.creditsUnlimited === true,
   };

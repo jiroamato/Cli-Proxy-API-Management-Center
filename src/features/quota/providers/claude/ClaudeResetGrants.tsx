@@ -10,6 +10,7 @@ import {
 } from '@/services/api/claudeResetGrants';
 import type { AuthFileItem } from '@/types';
 import { normalizeAuthIndex } from '@/utils/quota';
+import { quotaDisplayNameNow } from '../../showEmails';
 import {
   resetGrantOperations,
   RETRY_WINDOW_MS,
@@ -116,7 +117,7 @@ export function useClaudeResetGrants(
       showNotification(
         answer.code === 'cooldown_clear_failed'
           ? t('auth_files.cooldown_reset_failed', {
-              name: file.name,
+              name: quotaDisplayNameNow(file),
               message: t('common.unknown_error'),
             })
           : t(`claude_reset.${answer.unresolved ? 'unknown' : answer.code}`),

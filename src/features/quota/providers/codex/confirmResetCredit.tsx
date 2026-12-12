@@ -4,6 +4,7 @@ import { apiClient } from '@/services/api/client';
 import { useNotificationStore } from '@/stores/useNotificationStore';
 import type { AuthFileItem, CodexQuotaState } from '@/types';
 import { selectableResetCredits } from '@/utils/quota/resetCredits';
+import { quotaDisplayNameNow } from '../../showEmails';
 import { ResetCreditPicker } from './ResetCreditPicker';
 
 export function confirmResetCredit(
@@ -27,7 +28,7 @@ export function confirmResetCredit(
     title: t('codex_quota.reset_confirm_title'),
     message: (
       <ResetCreditPicker
-        fileName={file.name}
+        fileName={quotaDisplayNameNow(file)}
         options={options}
         defaultId={selectedId}
         onSelect={(creditId) => {
