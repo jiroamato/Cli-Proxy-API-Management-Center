@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import {
   DAY_MS,
   HOUR_MS,
+  TIMELINE_CELLS_PER_DAY,
+  axisLabelStep,
   buildTimelineLane,
+  isAxisCellLabelled,
   laneHasWindow,
   pickLaneWindow,
   projectLane,
@@ -95,6 +98,72 @@ describe('span boundaries', () => {
     const span = timelineSpan('weekly', 0, at(2026, 2, 10, 12));
     expect(new Date(span.startMs).getHours()).toBe(0);
     expect(new Date(span.endMs).getHours()).toBe(0);
+  });
+});
+
+describe('axisLabelStep', () => {
+  const weekly = { cellCount: 14, cellsPerDay: TIMELINE_CELLS_PER_DAY.weekly };
+  const session = { cellCount: 12, cellsPerDay: TIMELINE_CELLS_PER_DAY.session };
+
+  test('labels every cell while each cell fits its label', () => {
+    expect(axisLabelStep({ ...weekly, cellWidth: 60, labelWidth: 34 })).toBe(1);
+    expect(axisLabelStep({ ...session, cellWidth: 60, labelWidth: 34 })).toBe(1);
+  });
+
+  test('thins the labels once a cell is narrower than its label', () => {
+    expect(axisLabelStep({ ...weekly, cellWidth: 30, labelWidth: 34 })).toBe(2);
+    expect(axisLabelStep({ ...weekly, cellWidth: 15, labelWidth: 34 })).toBe(3);
+  });
+
+  test('keeps the 5-hour view labelled at the start of each day', () => {
+    expect(axisLabelStep({ ...session, cellWidth: 15, labelWidth: 34 })).toBe(4);
+  });
+
+  test('still labels the first cell when no two labels fit', () => {
+    expect(axisLabelStep({ ...weekly, cellWidth: 1, labelWidth: 34 })).toBe(14);
+  });
+
+  test('labels only a whole last run of cells', () => {
+    const labelled = (step: number) =>
+      Array.from({ length: 14 }, (_, index) => index).filter((index) =>
+        isAxisCellLabelled(index, step, 14)
+      );
+
+    expect(labelled(1)).toHaveLength(14);
+    expect(labelled(2)).toEqual([0, 2, 4, 6, 8, 10, 12]);
+    expect(labelled(3)).toEqual([0, 3, 6, 9]);
+  });
+
+  test('labels never overlap, leave the axis, or cross a day line at any width', () => {
+    for (const { cellCount, cellsPerDay } of [weekly, session]) {
+      for (const labelWidth of [30, 34, 45]) {
+        for (let axisWidth = 100; axisWidth <= 1000; axisWidth += 1) {
+          const cellWidth = axisWidth / cellCount;
+          const step = axisLabelStep({ cellCount, cellsPerDay, cellWidth, labelWidth });
+          const cells = Array.from({ length: cellCount }, (_, index) => index);
+          const labelled = cells.filter((index) => isAxisCellLabelled(index, step, cellCount));
+          const wideLabels = step > 1;
+          const labelBoxes = labelled.map((index) => {
+            const left = wideLabels
+              ? index * cellWidth
+              : (index + 0.5) * cellWidth - labelWidth / 2;
+            return { left, right: left + labelWidth };
+          });
+          const visibleDayLines = (wideLabels ? labelled : cells).map((index) => index * cellWidth);
+
+          expect(labelled[0]).toBe(0);
+          for (const box of labelBoxes) {
+            expect(box.left).toBeGreaterThanOrEqual(0);
+            expect(box.right).toBeLessThanOrEqual(axisWidth);
+            expect(visibleDayLines.some((x) => x > box.left && x < box.right)).toBe(false);
+          }
+          for (let index = 1; index < labelBoxes.length; index += 1) {
+            expect(labelBoxes[index].left).toBeGreaterThan(labelBoxes[index - 1].right);
+          }
+          if (step <= cellsPerDay) expect(cellsPerDay % step).toBe(0);
+        }
+      }
+    }
   });
 });
 
