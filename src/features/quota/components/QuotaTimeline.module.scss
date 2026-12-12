@@ -143,6 +143,20 @@ $lane-width: 210px;
   &[data-today='1'] {
     background: rgba(255, 255, 255, 0.03);
   }
+
+  &[data-labelled='0'] > span {
+    opacity: 0;
+  }
+}
+
+// A thinned label is wider than its own day, so it starts at that day's line
+// and runs over the unlabelled cells after it, whose lines give way.
+.axisCells[data-thinned='1'] > .axisCell {
+  align-items: flex-start;
+
+  &[data-labelled='0'] {
+    border-left-color: transparent;
+  }
 }
 
 .axisWeekday {

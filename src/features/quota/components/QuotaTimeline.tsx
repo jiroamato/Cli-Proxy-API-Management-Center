@@ -12,7 +12,7 @@
  * quotaTimeline.ts.)
  */
 
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatInstantShort, formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
@@ -21,13 +21,16 @@ import { useNow } from '@/hooks/useNow';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme, ThemeColors } from '@/types';
 import {
+  axisLabelStep,
   buildTimelineLanes,
+  isAxisCellLabelled,
   laneHasWindow,
   projectLane,
   projectResetCredits,
   timelineCells,
   timelineSpan,
   HOUR_MS,
+  TIMELINE_CELLS_PER_DAY,
 } from '../quotaTimelineModel';
 import type { TimelineLane, TimelineMode } from '../quotaTimelineModel';
 import type { QuotaFileEntry } from '../logic';
@@ -124,14 +127,15 @@ export function QuotaTimeline({
     [laneInputs, mode, span.days, t]
   );
 
+  const cellsPerDay = TIMELINE_CELLS_PER_DAY[mode];
+
   /** Weekly: one cell per day. Session: one per 6 hours. */
   const cells = useMemo(() => {
-    const zoomed = mode === 'session';
     const todayStart = new Date(now).setHours(0, 0, 0, 0);
 
     return timelineCells(mode, span).map(({ at, durationMs }, index) => {
       const date = new Date(at);
-      const isDayStart = !zoomed || index % 4 === 0;
+      const isDayStart = index % cellsPerDay === 0;
       return {
         at,
         durationMs,
@@ -144,13 +148,39 @@ export function QuotaTimeline({
         label: formatInstantShort(at, locale, isDayStart ? 'date' : 'time'),
       };
     });
-  }, [mode, span, now, t, locale]);
+  }, [mode, cellsPerDay, span, now, t, locale]);
 
   // Only draw the marker when the current moment is actually on screen.
   const nowPercent =
     now >= span.startMs && now < span.endMs
       ? ((now - span.startMs) / (span.endMs - span.startMs)) * 100
       : null;
+
+  // Cells shrink with the chart but their labels do not, so label every
+  // `labelStep`-th cell that fits. Unlabelled cells keep their text boxes,
+  // which keeps every label measurable and the row height steady.
+  const axisCellsRef = useRef<HTMLDivElement>(null);
+  const [labelStep, setLabelStep] = useState(1);
+  const hasAxis = lanes.length > 0;
+  useLayoutEffect(() => {
+    const row = axisCellsRef.current;
+    if (!row) return;
+    const cellNodes = [...row.children];
+    const labelNodes = cellNodes.flatMap((cell) => [...cell.children]);
+    const measure = () =>
+      setLabelStep(
+        axisLabelStep({
+          cellCount: cellNodes.length,
+          cellsPerDay,
+          cellWidth: Math.min(...cellNodes.map((node) => node.getBoundingClientRect().width)),
+          labelWidth: Math.max(...labelNodes.map((node) => node.getBoundingClientRect().width)),
+        })
+      );
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    [row, ...labelNodes].forEach((node) => observer?.observe(node));
+    return () => observer?.disconnect();
+  }, [cells, cellsPerDay, hasAxis]);
 
   if (!hasAnyLane) return null;
 
@@ -256,11 +286,16 @@ export function QuotaTimeline({
               <div className={styles.axisLabel}>
                 {t('quota_management.windows_credential', { defaultValue: 'Credential' })}
               </div>
-              <div className={styles.axisCells}>
-                {cells.map((cell) => (
+              <div
+                className={styles.axisCells}
+                ref={axisCellsRef}
+                data-thinned={labelStep > 1 ? 1 : 0}
+              >
+                {cells.map((cell, index) => (
                   <div
                     key={cell.at}
                     className={styles.axisCell}
+                    data-labelled={isAxisCellLabelled(index, labelStep, cells.length) ? 1 : 0}
                     data-today={cell.isToday ? 1 : 0}
                     data-weekend={cell.isWeekend ? 1 : 0}
                     data-daystart={cell.isDayStart ? 1 : 0}

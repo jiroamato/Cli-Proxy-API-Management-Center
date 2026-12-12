@@ -23,6 +23,15 @@ export const TIMELINE_SPAN_DAYS: Record<TimelineMode, number> = {
   session: 3,
 };
 
+/** Weekly columns are whole days; the session view splits each day into 6-hour cells. */
+export const TIMELINE_CELLS_PER_DAY: Record<TimelineMode, number> = {
+  weekly: 1,
+  session: 4,
+};
+
+/** Clear space kept between neighbouring axis labels, in px. */
+const AXIS_LABEL_GAP_PX = 6;
+
 /** The rolling window the session view projects, in hours. */
 const SESSION_PERIOD_HOURS = 5;
 
@@ -159,7 +168,7 @@ export function timelineCells(
   mode: TimelineMode,
   span: { startMs: number; days: number }
 ): { at: number; durationMs: number }[] {
-  const perDay = mode === 'session' ? 4 : 1;
+  const perDay = TIMELINE_CELLS_PER_DAY[mode];
   const boundary = (index: number) => {
     const date = new Date(span.startMs);
     date.setDate(date.getDate() + Math.floor(index / perDay));
@@ -171,6 +180,37 @@ export function timelineCells(
     const at = boundary(index);
     return { at, durationMs: boundary(index + 1) - at };
   });
+}
+
+/**
+ * Label every `step`-th axis cell, with the smallest step whose run of cells
+ * fits the widest label and a gap. A step either divides a day or spans whole
+ * days, so the start of each day keeps its label whenever a day fits one.
+ */
+export function axisLabelStep({
+  cellCount,
+  cellsPerDay,
+  cellWidth,
+  labelWidth,
+}: {
+  cellCount: number;
+  cellsPerDay: number;
+  cellWidth: number;
+  labelWidth: number;
+}): number {
+  for (let step = 1; step < cellCount; step += 1) {
+    const aligned = cellsPerDay % step === 0 || step % cellsPerDay === 0;
+    if (aligned && step * cellWidth >= labelWidth + AXIS_LABEL_GAP_PX) return step;
+  }
+  return cellCount;
+}
+
+/**
+ * A thinned label heads the run of `step` cells after it, so the last run is
+ * labelled only when it is whole and its label cannot run off the axis.
+ */
+export function isAxisCellLabelled(index: number, step: number, cellCount: number): boolean {
+  return index % step === 0 && index + step <= cellCount;
 }
 
 /**
