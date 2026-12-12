@@ -144,6 +144,22 @@ describe('CodexQuotaBody', () => {
     expect(markup).toMatch(/11 days/);
   });
 
+  test('shows a reset-credit expiry that does not parse as the provider wrote it', () => {
+    const textExpiry: CodexQuotaState = {
+      ...quota,
+      windows: [],
+      rateLimitResetCredits: [
+        { id: 'credit-1', status: 'available', grantedAt: '', expiresAt: 'end of cycle' },
+      ],
+    };
+    const markup = renderToStaticMarkup(
+      createElement(CodexQuotaBody, { quota: textExpiry, classes })
+    );
+
+    expect(markup).toContain('end of cycle');
+    expect(markup).not.toContain('quotaResetRelative');
+  });
+
   test('highlights a credit expiring within the final hour', () => {
     const creditFirst: CodexQuotaState = {
       ...quota,
