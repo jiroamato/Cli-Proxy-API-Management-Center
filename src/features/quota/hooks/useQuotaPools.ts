@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { startRecording } from '@/features/usage/recordingStart';
 import { useNow } from '@/hooks/useNow';
 import { quotaSamplesApi, type QuotaSampleHistory } from '@/services/api/quotaSamples';
-import { isUsageStatsDisabledError, usageStatsApi } from '@/services/api/usageStats';
+import { isUsageStatsDisabledError } from '@/services/api/usageStats';
 import { useConfigStore, useNotificationStore } from '@/stores';
 import type { AuthFileItem, ClaudeQuotaState, CodexQuotaState } from '@/types';
 import { normalizeAuthIndex } from '@/utils/authIndex';
@@ -61,7 +62,6 @@ export function useQuotaPools(input: UseQuotaPoolsInput) {
   const [samples, setSamples] = useState<SamplesState>(LOADING);
   const [enabling, setEnabling] = useState(false);
   const requestRef = useRef(0);
-  const sessionRef = useRef(session);
 
   const credentials = useMemo(() => {
     const byProvider: Partial<Record<PoolProvider, PoolCredential[]>> = {};
@@ -145,23 +145,15 @@ export function useQuotaPools(input: UseQuotaPoolsInput) {
     if (enabled) await load();
   }, [enabled, load]);
 
-  useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
-
   const enableRecording = useCallback(async () => {
-    // A connection switched while the flag was being set gets nothing from this one.
-    const isCurrent = () => sessionRef.current === session;
     setEnabling(true);
     try {
-      const live = await usageStatsApi.enableRecording();
-      if (!isCurrent()) return;
-      if (!live) showNotification(t('usage.disabled.not_started'), 'warning');
+      const start = await startRecording(load);
+      if (start === 'connection_changed') return;
+      if (start === 'not_started') showNotification(t('usage.disabled.not_started'), 'warning');
       // The config page caches the full config; make it pick up the new flag.
       void fetchConfig(true).catch(() => undefined);
-      await load();
     } catch (enableError) {
-      if (!isCurrent()) return;
       showNotification(
         enableError instanceof Error ? enableError.message : String(enableError),
         'error'
@@ -169,7 +161,7 @@ export function useQuotaPools(input: UseQuotaPoolsInput) {
     } finally {
       setEnabling(false);
     }
-  }, [fetchConfig, load, session, showNotification, t]);
+  }, [fetchConfig, load, showNotification, t]);
 
   return {
     groups,
