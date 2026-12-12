@@ -23,13 +23,11 @@ export const TIMELINE_SPAN_DAYS: Record<TimelineMode, number> = {
   session: 3,
 };
 
-/** Weekly columns are whole days; the session view splits each day into 6-hour cells. */
 export const TIMELINE_CELLS_PER_DAY: Record<TimelineMode, number> = {
   weekly: 1,
   session: 4,
 };
 
-/** Clear space kept between neighbouring axis labels, in px. */
 const AXIS_LABEL_GAP_PX = 6;
 
 /** The rolling window the session view projects, in hours. */
@@ -182,11 +180,6 @@ export function timelineCells(
   });
 }
 
-/**
- * Label every `step`-th axis cell, with the smallest step whose run of cells
- * fits the widest label and a gap. A step either divides a day or spans whole
- * days, so the start of each day keeps its label whenever a day fits one.
- */
 export function axisLabelStep({
   cellCount,
   cellsPerDay,
@@ -199,18 +192,16 @@ export function axisLabelStep({
   labelWidth: number;
 }): number {
   for (let step = 1; step < cellCount; step += 1) {
-    const aligned = cellsPerDay % step === 0 || step % cellsPerDay === 0;
-    if (aligned && step * cellWidth >= labelWidth + AXIS_LABEL_GAP_PX) return step;
+    const keepsDayStarts = cellsPerDay % step === 0 || step % cellsPerDay === 0;
+    if (keepsDayStarts && step * cellWidth >= labelWidth + AXIS_LABEL_GAP_PX) return step;
   }
   return cellCount;
 }
 
-/**
- * A thinned label heads the run of `step` cells after it, so the last run is
- * labelled only when it is whole and its label cannot run off the axis.
- */
 export function isAxisCellLabelled(index: number, step: number, cellCount: number): boolean {
-  return index % step === 0 && index + step <= cellCount;
+  const startsRun = index % step === 0;
+  const runIsWhole = index + step <= cellCount;
+  return startsRun && runIsWhole;
 }
 
 /**

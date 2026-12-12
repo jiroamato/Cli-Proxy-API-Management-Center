@@ -149,9 +149,7 @@ $lane-width: 210px;
   }
 }
 
-// A thinned label is wider than its own day, so it starts at that day's line
-// and runs over the unlabelled cells after it, whose lines give way.
-.axisCells[data-thinned='1'] > .axisCell {
+.axisCells[data-wide-labels='1'] > .axisCell {
   align-items: flex-start;
 
   &[data-labelled='0'] {

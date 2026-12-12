@@ -116,7 +116,6 @@ describe('axisLabelStep', () => {
   });
 
   test('keeps the 5-hour view labelled at the start of each day', () => {
-    // Three 15px cells fit a label, but every third 6-hour cell would skip midnight.
     expect(axisLabelStep({ ...session, cellWidth: 15, labelWidth: 34 })).toBe(4);
   });
 
@@ -132,7 +131,6 @@ describe('axisLabelStep', () => {
 
     expect(labelled(1)).toHaveLength(14);
     expect(labelled(2)).toEqual([0, 2, 4, 6, 8, 10, 12]);
-    // Cell 12 would head a run of two cells, too short for a label three cells need.
     expect(labelled(3)).toEqual([0, 3, 6, 9]);
   });
 
@@ -144,23 +142,23 @@ describe('axisLabelStep', () => {
           const step = axisLabelStep({ cellCount, cellsPerDay, cellWidth, labelWidth });
           const cells = Array.from({ length: cellCount }, (_, index) => index);
           const labelled = cells.filter((index) => isAxisCellLabelled(index, step, cellCount));
-          // Every cell centres its own label; a thinned label starts at its cell's line,
-          // and only labelled cells keep their line.
-          const boxes = labelled.map((index) => {
-            const left =
-              step === 1 ? (index + 0.5) * cellWidth - labelWidth / 2 : index * cellWidth;
+          const wideLabels = step > 1;
+          const labelBoxes = labelled.map((index) => {
+            const left = wideLabels
+              ? index * cellWidth
+              : (index + 0.5) * cellWidth - labelWidth / 2;
             return { left, right: left + labelWidth };
           });
-          const lines = (step === 1 ? cells : labelled).map((index) => index * cellWidth);
+          const visibleDayLines = (wideLabels ? labelled : cells).map((index) => index * cellWidth);
 
           expect(labelled[0]).toBe(0);
-          for (const box of boxes) {
+          for (const box of labelBoxes) {
             expect(box.left).toBeGreaterThanOrEqual(0);
             expect(box.right).toBeLessThanOrEqual(axisWidth);
-            expect(lines.some((x) => x > box.left && x < box.right)).toBe(false);
+            expect(visibleDayLines.some((x) => x > box.left && x < box.right)).toBe(false);
           }
-          for (let index = 1; index < boxes.length; index += 1) {
-            expect(boxes[index].left).toBeGreaterThan(boxes[index - 1].right);
+          for (let index = 1; index < labelBoxes.length; index += 1) {
+            expect(labelBoxes[index].left).toBeGreaterThan(labelBoxes[index - 1].right);
           }
           if (step <= cellsPerDay) expect(cellsPerDay % step).toBe(0);
         }

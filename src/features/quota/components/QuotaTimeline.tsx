@@ -156,9 +156,6 @@ export function QuotaTimeline({
       ? ((now - span.startMs) / (span.endMs - span.startMs)) * 100
       : null;
 
-  // Cells shrink with the chart but their labels do not, so label every
-  // `labelStep`-th cell that fits. Unlabelled cells keep their text boxes,
-  // which keeps every label measurable and the row height steady.
   const axisCellsRef = useRef<HTMLDivElement>(null);
   const [labelStep, setLabelStep] = useState(1);
   const hasAxis = lanes.length > 0;
@@ -289,7 +286,7 @@ export function QuotaTimeline({
               <div
                 className={styles.axisCells}
                 ref={axisCellsRef}
-                data-thinned={labelStep > 1 ? 1 : 0}
+                data-wide-labels={labelStep > 1 ? 1 : 0}
               >
                 {cells.map((cell, index) => (
                   <div
