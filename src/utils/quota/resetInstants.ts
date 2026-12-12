@@ -7,12 +7,15 @@
  * value — the quota timeline needs a real instant to position a bar, and
  * comparing "MM/DD, HH:MM" strings gets the order wrong across a year boundary.
  *
- * These helpers keep the instant alongside the label rather than replacing it,
- * so nothing about the existing rendering changes.
+ * These helpers keep the instant itself; display strings are built from it at
+ * render time in the current locale.
  */
 
 /** Milliseconds in an hour — window periods are expressed in hours throughout. */
 const HOUR_MS = 3_600_000;
+
+/** Largest epoch ms a `Date` can hold; `Intl` formatting throws past it. */
+const MAX_DATE_MS = 8.64e15;
 
 /**
  * Parse an ISO-8601 timestamp to epoch ms.
@@ -40,7 +43,8 @@ export function parseUnixToMs(value: unknown): number | null {
   const numeric =
     typeof value === 'number' ? value : typeof value === 'string' ? Number(value.trim()) : NaN;
   if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  return numeric < 1e11 ? numeric * 1000 : numeric;
+  const ms = numeric < 1e11 ? numeric * 1000 : numeric;
+  return ms <= MAX_DATE_MS ? ms : null;
 }
 
 /** Seconds-from-now to an absolute instant, relative to `now`. */
@@ -48,7 +52,8 @@ export function parseOffsetSecondsToMs(value: unknown, now: number): number | nu
   const numeric =
     typeof value === 'number' ? value : typeof value === 'string' ? Number(value.trim()) : NaN;
   if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  return now + numeric * 1000;
+  const ms = now + numeric * 1000;
+  return ms <= MAX_DATE_MS ? ms : null;
 }
 
 /**

@@ -122,9 +122,7 @@ export function CodexQuotaBody({
                   {t('codex_quota.reset_credit_number', { index: index + 1 })}
                 </span>
                 <span className={classes.codexResetCreditTime}>
-                  {expiresDisplay && (
-                    <QuotaResetLabel display={expiresDisplay} classes={classes} soon={soon} />
-                  )}
+                  <QuotaResetLabel display={expiresDisplay} classes={classes} soon={soon} />
                 </span>
               </div>
             );
