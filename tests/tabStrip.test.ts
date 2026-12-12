@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { hiddenEdges, scrollTabStrip } from '@/hooks/useTabStrip';
+import { hiddenEdges, isClearOfFades, scrollTabStrip } from '@/hooks/useTabStrip';
 
 function wheel(overrides: Partial<WheelEvent> = {}) {
   let prevented = false;
@@ -103,5 +103,40 @@ describe('tab strip overflow edges', () => {
       start: true,
       end: false,
     });
+  });
+});
+
+describe('tab strip reveal', () => {
+  const view = { left: 100, right: 500 };
+  const scrolled = (scrollLeft: number) => ({ scrollWidth: 900, clientWidth: 400, scrollLeft });
+
+  test('a tab between the fades is clear', () => {
+    expect(isClearOfFades(scrolled(200), view, { left: 140, right: 460 })).toBe(true);
+  });
+
+  test('a tab under a fade needs revealing only while that edge hides tabs', () => {
+    const nearEnd = { left: 380, right: 480 };
+    expect(isClearOfFades(scrolled(0), view, nearEnd)).toBe(false);
+    expect(isClearOfFades(scrolled(500), view, nearEnd)).toBe(true);
+
+    const nearStart = { left: 110, right: 210 };
+    expect(isClearOfFades(scrolled(500), view, nearStart)).toBe(false);
+    expect(isClearOfFades(scrolled(0), view, nearStart)).toBe(true);
+  });
+
+  test('a tab cut off by the strip edge needs revealing', () => {
+    expect(isClearOfFades(scrolled(0), view, { left: 450, right: 560 })).toBe(false);
+    expect(isClearOfFades(scrolled(500), view, { left: 40, right: 150 })).toBe(false);
+  });
+
+  test('every tab is clear when the row fits', () => {
+    const fits = { scrollWidth: 400, clientWidth: 400, scrollLeft: 0 };
+    expect(isClearOfFades(fits, view, { left: 100, right: 500 })).toBe(true);
+  });
+
+  test('tolerates a sub-pixel overlap with a fade', () => {
+    expect(isClearOfFades(scrolled(200), view, { left: 131.5, right: 468.5 })).toBe(true);
+    expect(isClearOfFades(scrolled(200), view, { left: 130, right: 300 })).toBe(false);
+    expect(isClearOfFades(scrolled(200), view, { left: 300, right: 470 })).toBe(false);
   });
 });
