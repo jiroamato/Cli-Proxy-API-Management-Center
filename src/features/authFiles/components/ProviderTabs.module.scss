@@ -6,7 +6,7 @@
 .bar {
   min-width: 0;
   max-width: 100%;
-  border-bottom: 1px solid var(--border-color);
+  @include tab-strip-bar;
 }
 
 .tabs {
