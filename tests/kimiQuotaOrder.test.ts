@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setSystemTime, test } from 'bun:test';
 import { buildTimelineLane } from '@/features/quota/quotaTimelineModel';
 import { buildKimiQuotaRows } from '@/utils/quota';
 
@@ -43,6 +43,24 @@ describe('Kimi quota ordering', () => {
     });
     expect(lane.anchorMs).toBe(rows[0]?.resetAtMs);
     expect(lane.periodHours).toBe(5);
+  });
+});
+
+describe('Kimi quota reset instants', () => {
+  test('turns a relative countdown into a reset instant', () => {
+    const now = Date.parse('2099-01-01T00:00:00Z');
+    setSystemTime(now);
+    try {
+      const rows = buildKimiQuotaRows({ usage: { used: 200, limit: 1000, resetIn: 132 * 3600 } });
+      expect(rows[0]?.resetAtMs).toBe(now + 132 * 3600 * 1000);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test('leaves the instant empty when the payload states no reset', () => {
+    const rows = buildKimiQuotaRows({ usage: { used: 200, limit: 1000 } });
+    expect(rows[0]?.resetAtMs).toBeNull();
   });
 });
 

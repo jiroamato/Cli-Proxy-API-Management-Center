@@ -83,6 +83,26 @@ describe('Codex current usage payload', () => {
     expect(windows[1]?.labelParams).toEqual({ name: 'GPT-5.3-Codex-Spark' });
   });
 
+  test('counts a reached limit as fully used only when the window states its reset', () => {
+    const limitedWindow = (window: Record<string, number>) =>
+      buildCodexQuotaWindows(
+        {
+          rate_limit: {
+            allowed: false,
+            limit_reached: true,
+            primary_window: { limit_window_seconds: 18000, ...window },
+          },
+        },
+        t
+      )[0];
+
+    expect(limitedWindow({ reset_at: 1785902974 })).toMatchObject({
+      usedPercent: 100,
+      resetAtMs: 1785902974000,
+    });
+    expect(limitedWindow({})).toMatchObject({ usedPercent: null, resetAtMs: null });
+  });
+
   test('shows reset support when total credits remain but none currently apply', () => {
     const summary = normalizeCodexResetCreditsPayload(
       CURRENT_CODEX_USAGE_PAYLOAD.rate_limit_reset_credits
