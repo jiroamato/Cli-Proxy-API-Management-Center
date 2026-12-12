@@ -51,6 +51,9 @@
 
 @mixin tab-strip {
   overflow-x: auto;
+  // A scroll box clips in both axes, so the strip covers the row's 1px hairline itself
+  // and the selected tab's underline can sit on that hairline without being cut off.
+  margin-bottom: -1px;
   scrollbar-width: none;
   --fade-start: 0px;
   --fade-end: 0px;
