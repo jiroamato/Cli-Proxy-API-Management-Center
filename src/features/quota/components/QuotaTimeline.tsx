@@ -344,14 +344,11 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
     resolvedTheme === 'dark' && colorSet.dark ? colorSet.dark : colorSet.light;
 
   // Sub-day windows are labelled in hours — rounding 5h to days gives "0d".
-  const periodLabel =
-    mode === 'session'
-      ? '5h'
-      : !lane.periodHours
-        ? ''
-        : lane.periodHours < 24
-          ? `${Math.round(lane.periodHours)}h`
-          : `${Math.round(lane.periodHours / 24)}d`;
+  const periodLabel = !lane.periodHours
+    ? ''
+    : lane.periodHours < 24
+      ? t('quota_management.windows_period_hours', { count: Math.round(lane.periodHours) })
+      : t('quota_management.windows_period_days', { count: Math.round(lane.periodHours / 24) });
 
   return (
     <div className={styles.lane} style={{ '--provider-accent': color.text } as CSSProperties}>
@@ -369,11 +366,14 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
           </span>
         )}
         <div className={styles.laneLimits}>
-          {lane.limits.map((limit) => (
-            <span key={limit.label} className={styles.laneLimit}>
-              {lane.provider === 'meta' ? t(limit.label) : limit.label} <b>{limit.remaining}%</b>
-            </span>
-          ))}
+          {lane.limits.map((limit) => {
+            const label = 'labelKey' in limit ? t(limit.labelKey, limit.labelParams) : limit.label;
+            return (
+              <span key={label} className={styles.laneLimit}>
+                {label} <b>{limit.remaining}%</b>
+              </span>
+            );
+          })}
         </div>
       </div>
 
@@ -418,7 +418,9 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
                   window.startMs,
                   locale
                 )} → ${formatInstantShort(window.endMs, locale)}${
-                  window.remaining !== null ? `\n${window.remaining}% remaining` : ''
+                  window.remaining !== null
+                    ? `\n${t('plugin_quota.remaining_percent', { percent: window.remaining })}`
+                    : ''
                 }`}
               >
                 {/* Only the API-reported current window has meaningful usage;
@@ -441,18 +443,16 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
         )}
 
         {resetCredits.map((credit, index) => {
-          const grantedLabel = t('quota_management.windows_credit_granted', {
-            defaultValue: 'Granted',
-          });
-          const expiresLabel = t('quota_management.windows_credit_expires', {
-            defaultValue: 'Expires',
-          });
           const title = [
             t('quota_management.windows_reset_credit', { defaultValue: 'Manual reset' }),
             credit.grantedAtMs !== null
-              ? `${grantedLabel}: ${formatInstantShort(credit.grantedAtMs, locale)}`
+              ? t('quota_management.windows_credit_granted', {
+                  date: formatInstantShort(credit.grantedAtMs, locale),
+                })
               : null,
-            `${expiresLabel}: ${formatInstantShort(credit.expiresAtMs, locale)}`,
+            t('quota_management.windows_credit_expires', {
+              date: formatInstantShort(credit.expiresAtMs, locale),
+            }),
             formatRelativeInstant(credit.expiresAtMs, now, locale),
           ]
             .filter((line): line is string => line !== null)

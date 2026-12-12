@@ -100,6 +100,10 @@ describe('Antigravity grouped timeline', () => {
           initialMode,
         })
       );
+      const period =
+        initialMode === 'session'
+          ? i18n.t('quota_management.windows_period_hours', { count: 5 })
+          : i18n.t('quota_management.windows_period_days', { count: 7 });
       for (const label of [
         i18n.t('antigravity_quota.group_gemini_models'),
         i18n.t('antigravity_quota.group_claude_gpt_models'),
@@ -108,7 +112,7 @@ describe('Antigravity grouped timeline', () => {
         expect(markup).toContain(`title="${label}">${label}</span>`);
         // Credential is the primary line; the group follows on its own line.
         expect(markup).toContain(
-          `title="${accountName}">${accountName}</span><span>${initialMode === 'session' ? '5h' : '7d'}</span></div><span title="${label}">${label}</span>`
+          `title="${accountName}">${accountName}</span><span>${period}</span></div><span title="${label}">${label}</span>`
         );
       }
       expect(

@@ -335,7 +335,6 @@ export type CodexCreditOverageOperation =
 
 export interface DevinQuotaWindow {
   id: 'daily' | 'weekly';
-  label?: string;
   remainingPercent: number | null;
   resetAtMs: number | null;
   periodHours: number;
