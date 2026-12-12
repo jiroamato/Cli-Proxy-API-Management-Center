@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 
 function findUndefinedReads(files: [string, string][]) {
   const defined = new Set<string>();
@@ -47,11 +48,11 @@ describe('CSS custom properties', () => {
     ).toEqual([['--typo', 'a.scss']]);
   });
 
-  test('required var() reads in src have definitions', async () => {
-    const files: [string, string][] = [];
-    for await (const path of new Bun.Glob('src/**/*.{scss,css,ts,tsx}').scan('.')) {
-      files.push([path, await Bun.file(path).text()]);
-    }
+  test('required var() reads in src have definitions', () => {
+    const files = Array.from(
+      new Bun.Glob('src/**/*.{scss,css,ts,tsx}').scanSync('.'),
+      (path): [string, string] => [path, readFileSync(path, 'utf8')]
+    );
     expect(findUndefinedReads(files)).toEqual([]);
   });
 });

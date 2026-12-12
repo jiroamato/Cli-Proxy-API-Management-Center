@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import {
   COMMON_FIELD_IDS,
   CONFIG_SECTION_IDS,
@@ -63,8 +64,10 @@ describe('resolveStatus', () => {
     expect(status.tone).toBe('error');
   });
 
-  test('every status resolves label keys that exist in en', async () => {
-    const json = (await Bun.file('src/i18n/locales/en.json').json()) as Record<string, unknown>;
+  test('every status resolves label keys that exist in en', () => {
+    const json: Record<string, unknown> = JSON.parse(
+      readFileSync('src/i18n/locales/en.json', 'utf8')
+    );
     const resolveKey = (path: string): unknown =>
       path.split('.').reduce<unknown>((node, part) => {
         if (node && typeof node === 'object') return (node as Record<string, unknown>)[part];
@@ -186,12 +189,12 @@ describe('Antigravity credits UI and search', () => {
     }
   });
 
-  test('credits search targets Advanced in every locale', async () => {
+  test('credits search targets Advanced in every locale', () => {
     const entry = findConfigFieldById('quotaAntigravityCredits');
     expect(entry?.sectionId).toBe('advanced');
     expect(entry?.labelKey).toBe('config_management.visual.sections.advanced.antigravity_credits');
     for (const locale of LANGUAGE_ORDER) {
-      const json = await Bun.file(`src/i18n/locales/${locale}.json`).json();
+      const json = JSON.parse(readFileSync(`src/i18n/locales/${locale}.json`, 'utf8'));
       const sections = json.config_management.visual.sections;
       expect(sections).not.toHaveProperty('quota');
       const translate = (key: string): string =>

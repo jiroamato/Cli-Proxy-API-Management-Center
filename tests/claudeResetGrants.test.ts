@@ -9,6 +9,7 @@ import {
 import { LIVE_CEDAR_EMBER } from './fixtures/claudeResetGrants';
 
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { apiClient } from '../src/services/api/client';
 import {
   anthropicResetGrantBlocker,
@@ -627,9 +628,9 @@ test('read authentication refusals retain a safe diagnostic code', async () => {
   }
 });
 
-test('every dynamic reset outcome code has an en message', async () => {
+test('every dynamic reset outcome code has an en message', () => {
   // Codes are translated via `claude_reset.${code}`; localeParity covers the other locales.
-  const en = (await Bun.file('src/i18n/locales/en.json').json()).claude_reset;
+  const en = JSON.parse(readFileSync('src/i18n/locales/en.json', 'utf8')).claude_reset;
   for (const stage of ['organization', 'status', 'eligibility', 'request_id', 'operation']) {
     expect(en[`failure_${stage}`]).toContain('{{code}}');
   }
@@ -868,11 +869,11 @@ describe('explicit reset kinds and model refill usage', () => {
     );
   });
 
-  test('Claude card and ledger rows open the grant dialog from the shared actions', async () => {
-    const actions = await Bun.file('src/features/quota/components/QuotaEntryActions.tsx').text();
-    const card = await Bun.file('src/features/quota/components/QuotaCard.tsx').text();
-    const ledger = await Bun.file('src/features/quota/components/QuotaLedger.tsx').text();
-    const hook = await Bun.file('src/features/quota/providers/claude/ClaudeResetGrants.tsx').text();
+  test('Claude card and ledger rows open the grant dialog from the shared actions', () => {
+    const actions = readFileSync('src/features/quota/components/QuotaEntryActions.tsx', 'utf8');
+    const card = readFileSync('src/features/quota/components/QuotaCard.tsx', 'utf8');
+    const ledger = readFileSync('src/features/quota/components/QuotaLedger.tsx', 'utf8');
+    const hook = readFileSync('src/features/quota/providers/claude/ClaudeResetGrants.tsx', 'utf8');
     expect(actions).toContain('onClick={claudeReset.openDialog}');
     expect(actions).toContain('<ClaudeResetGrantDialog');
     expect(actions).toContain('soonestGrantId={claudeReset.soonestGrantId}');

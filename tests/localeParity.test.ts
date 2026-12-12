@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import { LANGUAGE_ORDER } from '@/utils/constants';
 
 type Leaves = Record<string, string>;
@@ -15,8 +16,8 @@ const flattenLeaves = (value: unknown, prefix = ''): Leaves => {
   }, {});
 };
 
-const loadLeaves = async (locale: string) =>
-  flattenLeaves(await Bun.file(`src/i18n/locales/${locale}.json`).json());
+const loadLeaves = (locale: string) =>
+  flattenLeaves(JSON.parse(readFileSync(`src/i18n/locales/${locale}.json`, 'utf8')));
 
 /** Groups plural variants (`key_one`, `key_few`, …) with their bare key, as i18next resolves them. */
 const groupByBaseKey = (leaves: Leaves) => {
@@ -36,14 +37,14 @@ const interpolationTokens = (values: Iterable<string>) =>
     .sort()
     .join('|');
 
-const english = groupByBaseKey(await loadLeaves('en'));
+const english = groupByBaseKey(loadLeaves('en'));
 const locales = LANGUAGE_ORDER.filter((locale) => locale !== 'en');
 
 describe('locale parity with English', () => {
-  test('every registered language has a locale file', async () => {
+  test('every registered language has a locale file', () => {
     expect(LANGUAGE_ORDER).toContain('en');
     for (const locale of LANGUAGE_ORDER) {
-      expect(await Bun.file(`src/i18n/locales/${locale}.json`).exists()).toBe(true);
+      expect(existsSync(`src/i18n/locales/${locale}.json`)).toBe(true);
     }
   });
 
@@ -53,8 +54,8 @@ describe('locale parity with English', () => {
   });
 
   for (const locale of locales) {
-    test(`${locale}: same keys, nonempty text, matching interpolation and plural forms`, async () => {
-      const translated = groupByBaseKey(await loadLeaves(locale));
+    test(`${locale}: same keys, nonempty text, matching interpolation and plural forms`, () => {
+      const translated = groupByBaseKey(loadLeaves(locale));
       const categories = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
 
       expect([...translated.keys()].filter((key) => !english.has(key))).toEqual([]);

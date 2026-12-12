@@ -13,6 +13,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 
 const HOSTS = {
@@ -20,12 +21,12 @@ const HOSTS = {
   'AuthFileQuota.module.scss': 'src/features/authFiles/components/AuthFileQuota.module.scss',
 } as const;
 
-const readHost = (path: string) => Bun.file(new URL(`../${path}`, import.meta.url)).text();
+const readHost = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 describe('quota class contract', () => {
   for (const [host, path] of Object.entries(HOSTS)) {
-    test(`${host} defines every QuotaClassMap key`, async () => {
-      const css = await readHost(path);
+    test(`${host} defines every QuotaClassMap key`, () => {
+      const css = readHost(path);
       const missing = QUOTA_CLASS_KEYS.filter(
         (key) => !new RegExp(`^\\s*\\.${key}\\b`, 'm').test(css)
       );

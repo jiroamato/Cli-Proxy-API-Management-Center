@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 
-const palette = await Bun.file('src/pages/login/_palette.scss').text();
-const veil = await Bun.file('src/components/common/LoginRevealVeil.scss').text();
+const palette = readFileSync('src/pages/login/_palette.scss', 'utf8');
+const veil = readFileSync('src/components/common/LoginRevealVeil.scss', 'utf8');
 
 /** 取出某个 mixin 的 --login-* 变量表 */
 const tokens = (mixin: string): Record<string, string> => {
@@ -76,13 +77,13 @@ describe('login palette', () => {
     );
   });
 
-  test('login styles carry no hard-coded dark-only colors', async () => {
+  test('login styles carry no hard-coded dark-only colors', () => {
     for (const path of [
       'src/pages/LoginPage.module.scss',
       'src/pages/login/LoginForm.module.scss',
       'src/pages/login/DotMatrixHero.module.scss',
     ]) {
-      const css = (await Bun.file(path).text()).replace(/\/\/.*$/gm, '');
+      const css = readFileSync(path, 'utf8').replace(/\/\/.*$/gm, '');
       expect(css).not.toMatch(/rgba\(255, 255, 255/);
       expect(css).not.toMatch(/#(?:000000|ffffff|f5f5f4|0a0a0a|111111)\b/i);
     }

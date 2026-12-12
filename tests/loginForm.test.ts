@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
@@ -93,9 +94,9 @@ describe('LoginForm', () => {
 });
 
 describe('login copy', () => {
-  test('every locale keeps field labels colon-free', async () => {
+  test('every locale keeps field labels colon-free', () => {
     for (const language of LANGUAGE_ORDER) {
-      const { login } = await Bun.file(`src/i18n/locales/${language}.json`).json();
+      const { login } = JSON.parse(readFileSync(`src/i18n/locales/${language}.json`, 'utf8'));
       expect(login.management_key_label).not.toMatch(/[:：]\s*$/);
       expect(login.custom_connection_label).not.toMatch(/[:：]\s*$/);
     }
