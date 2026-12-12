@@ -72,9 +72,10 @@ describe('Devin quota UI integration', () => {
     expect(markup).toContain('width:0%');
     expect(markup).toContain('width:80%');
     expect(markup).toContain('Pro');
-    expect(markup).toContain(formatInstantShort(Date.parse('2099-01-02T00:00:00Z')));
-    expect(markup).toContain(formatInstantShort(Date.parse('2099-01-08T00:00:00Z')));
-    expect(markup).not.toContain(formatInstantShort(observedAtMs));
+    const locale = i18n.resolvedLanguage;
+    expect(markup).toContain(formatInstantShort(Date.parse('2099-01-02T00:00:00Z'), locale));
+    expect(markup).toContain(formatInstantShort(Date.parse('2099-01-08T00:00:00Z'), locale));
+    expect(markup).not.toContain(formatInstantShort(observedAtMs, locale));
     expect(markup).not.toContain(classes.quotaMessage);
   });
 

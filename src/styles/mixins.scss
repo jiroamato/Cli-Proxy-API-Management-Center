@@ -48,3 +48,29 @@
     outline-offset: 2px;
   }
 }
+
+@mixin tab-strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+
+  &[data-overflow-start] {
+    --fade-start: 32px;
+  }
+
+  &[data-overflow-end] {
+    --fade-end: 32px;
+  }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

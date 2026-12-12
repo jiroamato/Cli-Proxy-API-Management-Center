@@ -19,30 +19,7 @@
   min-width: 0;
   /* 压住外层底线，让激活下划线与发丝线重合 */
   margin-bottom: -1px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  --fade-start: 0px;
-  --fade-end: 0px;
-  /* 边缘渐隐只出现在确有品牌被遮住的一侧，不画硬分隔 */
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent
-  );
-
-  &[data-overflow-start] {
-    --fade-start: 32px;
-  }
-
-  &[data-overflow-end] {
-    --fade-end: 32px;
-  }
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  @include tab-strip;
 }
 
 .tab {

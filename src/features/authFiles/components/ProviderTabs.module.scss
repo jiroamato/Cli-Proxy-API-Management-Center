@@ -2,19 +2,18 @@
 
 /* 提供商过滤 tabs：安静的下划线式，品牌色只在图标 */
 
+/* 底线画在外层，渐隐遮罩只作用于 tab 条本身 */
+.bar {
+  min-width: 0;
+  max-width: 100%;
+  border-bottom: 1px solid var(--border-color);
+}
+
 .tabs {
   display: flex;
   align-items: stretch;
   gap: 2px;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border-color);
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  @include tab-strip;
 }
 
 .tab {

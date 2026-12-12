@@ -6,6 +6,7 @@ import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { apiClient, pluginsApi } from '@/services/api';
 import { useNotificationStore, useQuotaStore } from '@/stores';
+import { getQuotaDisplayName } from '@/utils/quota/identity';
 
 const initial = useNotificationStore.getState();
 const initialQuota = useQuotaStore.getState();
@@ -72,7 +73,7 @@ test.each([true, false])('quota redemption with changed revision: %s', async (ch
       },
     },
   });
-  const actions = renderHook(() => useQuotaActions(false));
+  const actions = renderHook(() => useQuotaActions(false, getQuotaDisplayName));
   actions.resetQuota({ name: 'test.json' }, { ...QUOTA_ADAPTERS.codex, resetQuota });
   if (changed) revision.mockReturnValue(2);
   await confirm();
