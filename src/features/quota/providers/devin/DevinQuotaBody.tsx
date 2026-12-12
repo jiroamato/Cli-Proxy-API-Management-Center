@@ -12,7 +12,7 @@ export function DevinQuotaBody({ quota, classes }: QuotaBodyProps<DevinQuotaStat
   const now = useNow();
   const locale = i18n.resolvedLanguage;
   const urgentRow = pickUrgentRowId(collectQuotaRowInstants('devin', quota), now);
-  const planEnd = buildResetDisplay(null, quota.planEndMs, now, locale);
+  const planEnd = buildResetDisplay(quota.planEndMs, now, locale);
 
   return (
     <>
@@ -33,7 +33,7 @@ export function DevinQuotaBody({ quota, classes }: QuotaBodyProps<DevinQuotaStat
         </div>
       )}
       {quota.windows.map((window, index) => {
-        const reset = buildResetDisplay(null, window.resetAtMs, now, locale);
+        const reset = buildResetDisplay(window.resetAtMs, now, locale);
         const soon = window.id === urgentRow;
         const label = t(`devin_quota.${window.id}`);
         return (

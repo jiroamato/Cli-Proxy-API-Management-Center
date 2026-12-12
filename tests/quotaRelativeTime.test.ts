@@ -101,46 +101,20 @@ describe('formatInstantShort', () => {
 });
 
 describe('buildResetDisplay', () => {
-  test('formats the instant in the UI language over the fallback text', () => {
-    const display = buildResetDisplay('08-13 14:30', NOW + 11 * DAY_MS, NOW, 'en');
+  test('pairs the instant in the UI language with its countdown', () => {
+    const display = buildResetDisplay(NOW + 11 * DAY_MS, NOW, 'en');
     expect(display?.absolute).toBe(formatInstantShort(NOW + 11 * DAY_MS, 'en'));
     expect(display?.relative).toContain('11 days');
-  });
-
-  test('shows the fallback text alone when the instant is missing', () => {
-    // A Codex reset credit whose expiry string does not parse.
-    expect(buildResetDisplay('08-13 14:30', null, NOW, 'en')).toEqual({
-      absolute: '08-13 14:30',
-      relative: null,
+    expect(buildResetDisplay(NOW + 11 * DAY_MS, NOW, 'zh-CN')).toEqual({
+      absolute: formatInstantShort(NOW + 11 * DAY_MS, 'zh-CN'),
+      relative: formatRelativeInstant(NOW + 11 * DAY_MS, NOW, 'zh-CN'),
     });
-    expect(buildResetDisplay('08-13 14:30', undefined, NOW, 'en')?.relative).toBeNull();
   });
 
-  test('derives the absolute half from the instant when no fallback text is given', () => {
-    const at = NOW + 2 * HOUR_MS;
-    const display = buildResetDisplay(undefined, at, NOW, 'en');
-    expect(display?.absolute).toBe(formatInstantShort(at, 'en'));
-    expect(display?.relative).toContain('2 hours');
-  });
-
-  test('returns null when there is nothing to render', () => {
-    expect(buildResetDisplay(undefined, null, NOW, 'en')).toBeNull();
-    expect(buildResetDisplay('', null, NOW, 'en')).toBeNull();
-    expect(buildResetDisplay('   ', null, NOW, 'en')).toBeNull();
-    // '-' reads as "no reset known".
-    expect(buildResetDisplay('-', null, NOW, 'en')).toBeNull();
-  });
-
-  test('treats placeholder fallback text with a real instant as renderable', () => {
-    const display = buildResetDisplay('-', NOW + DAY_MS, NOW, 'en');
-    expect(display?.absolute).toBe(formatInstantShort(NOW + DAY_MS, 'en'));
-    expect(display?.relative).toContain('1 day');
-  });
-
-  test('rejects a non-finite instant', () => {
-    expect(buildResetDisplay(undefined, Number.NaN, NOW, 'en')).toBeNull();
-    expect(
-      buildResetDisplay('08-13 14:30', Number.POSITIVE_INFINITY, NOW, 'en')?.relative
-    ).toBeNull();
+  test('returns null without a usable instant', () => {
+    expect(buildResetDisplay(null, NOW, 'en')).toBeNull();
+    expect(buildResetDisplay(undefined, NOW, 'en')).toBeNull();
+    expect(buildResetDisplay(Number.NaN, NOW, 'en')).toBeNull();
+    expect(buildResetDisplay(Number.POSITIVE_INFINITY, NOW, 'en')).toBeNull();
   });
 });

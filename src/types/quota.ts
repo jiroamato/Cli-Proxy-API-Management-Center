@@ -201,7 +201,6 @@ export interface ClaudeQuotaWindow {
   label: string;
   labelKey?: string;
   usedPercent: number | null;
-  /** Reset instant in epoch ms; null when the payload carried no parseable timestamp. */
   resetAtMs?: number | null;
   /** Window length in hours — 5 for the rolling window, 168 for the weekly ones. */
   periodHours?: number | null;
@@ -446,7 +445,6 @@ export interface KimiQuotaRow {
   labelParams?: Record<string, string | number>;
   used: number;
   limit: number;
-  /** Reset instant in epoch ms; null when the payload gave no timestamp or countdown. */
   resetAtMs?: number | null;
   /** Window length in hours, derived from explicit duration metadata or the limit scope. */
   periodHours?: number | null;

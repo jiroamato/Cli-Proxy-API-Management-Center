@@ -48,7 +48,7 @@ export function KimiQuotaBody({ quota, classes }: QuotaBodyProps<KimiQuotaState>
         const rowLabel = row.labelKey
           ? t(row.labelKey, (row.labelParams ?? {}) as Record<string, string | number>)
           : (row.label ?? '');
-        const resetDisplay = buildResetDisplay(null, row.resetAtMs, now, i18n.resolvedLanguage);
+        const resetDisplay = buildResetDisplay(row.resetAtMs, now, i18n.resolvedLanguage);
         const soon = row.id === soonestRowId;
 
         return (

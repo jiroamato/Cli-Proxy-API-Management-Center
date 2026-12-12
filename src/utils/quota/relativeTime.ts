@@ -120,17 +120,13 @@ export interface ResetDisplay {
 }
 
 export function buildResetDisplay(
-  fallbackLabel: string | undefined | null,
   atMs: number | undefined | null,
   nowMs: number,
   locale: string | undefined
 ): ResetDisplay | null {
-  if (typeof atMs === 'number' && Number.isFinite(atMs)) {
-    return {
-      absolute: formatInstantShort(atMs, locale),
-      relative: formatRelativeInstant(atMs, nowMs, locale),
-    };
-  }
-  const label = fallbackLabel?.trim();
-  return label && label !== '-' ? { absolute: label, relative: null } : null;
+  if (typeof atMs !== 'number' || !Number.isFinite(atMs)) return null;
+  return {
+    absolute: formatInstantShort(atMs, locale),
+    relative: formatRelativeInstant(atMs, nowMs, locale),
+  };
 }

@@ -22,12 +22,7 @@ import type {
   XaiQuotaState,
 } from '@/types';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
-import {
-  formatInstantShort,
-  formatRelativeInstant,
-  parseIsoToMs,
-  resolveResetMs,
-} from '@/utils/quota';
+import { parseIsoToMs, resolveResetMs } from '@/utils/quota';
 import type { QuotaCardState } from '../providers';
 import type { QuotaProviderType } from '../providers/types';
 import {
@@ -614,26 +609,6 @@ export function buildClaudeResetExtra(
       )}`,
       atMs: parseIsoToMs(grant.endsAt),
     })),
-  };
-}
-
-/* ---------- Reset labels ---------- */
-
-export interface LedgerResetDisplay {
-  /** Countdown such as "in 1 day". */
-  relative: string;
-  absolute: string;
-}
-
-export function describeLedgerReset(
-  atMs: number | null,
-  nowMs: number,
-  locale: string | undefined
-): LedgerResetDisplay | null {
-  if (atMs === null) return null;
-  return {
-    relative: formatRelativeInstant(atMs, nowMs, locale),
-    absolute: formatInstantShort(atMs, locale),
   };
 }
 

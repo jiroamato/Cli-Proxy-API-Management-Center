@@ -12,13 +12,13 @@ import { useTranslation } from 'react-i18next';
 import { IconRefreshCw } from '@/components/ui/icons';
 import type { ResolvedTheme } from '@/types';
 import { useNow } from '@/hooks/useNow';
+import { buildResetDisplay } from '@/utils/quota';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import type { QuotaCardState } from '../providers';
 import type { QuotaFileEntry, QuotaProviderGroup } from '../logic';
 import {
   LEDGER_EMPTY_MESSAGE_KEYS,
   buildClaudeResetExtra,
-  describeLedgerReset,
   type LedgerCredential,
   type LedgerExtra,
   type LedgerExtraLine,
@@ -54,7 +54,7 @@ const fillClassFor = (percent: number): string =>
 
 function Countdown({ atMs, nowMs }: { atMs: number; nowMs: number }) {
   const { i18n } = useTranslation();
-  const reset = describeLedgerReset(atMs, nowMs, i18n.resolvedLanguage);
+  const reset = buildResetDisplay(atMs, nowMs, i18n.resolvedLanguage);
   if (!reset) return null;
   return (
     <>
@@ -70,7 +70,7 @@ function Countdown({ atMs, nowMs }: { atMs: number; nowMs: number }) {
 function MetricCell({ metric, nowMs }: { metric: LedgerMetric; nowMs: number }) {
   const { t, i18n } = useTranslation();
   const remaining = metric.remainingPercent;
-  const reset = describeLedgerReset(metric.resetAtMs, nowMs, i18n.resolvedLanguage);
+  const reset = buildResetDisplay(metric.resetAtMs, nowMs, i18n.resolvedLanguage);
   return (
     <div className={styles.metric}>
       <div className={styles.metricHead}>
@@ -115,14 +115,7 @@ function MetricCell({ metric, nowMs }: { metric: LedgerMetric; nowMs: number }) 
 
 function ExtraLine({ line, nowMs }: { line: LedgerExtraLine; nowMs: number }) {
   const { i18n } = useTranslation();
-  const reset =
-    line.atMs === null
-      ? null
-      : describeLedgerReset(
-          { resetAtMs: line.atMs, resetLabel: null },
-          nowMs,
-          i18n.resolvedLanguage
-        );
+  const reset = buildResetDisplay(line.atMs, nowMs, i18n.resolvedLanguage);
   const parts = [
     { text: line.text },
     { text: reset?.relative, className: styles.resetRelative },

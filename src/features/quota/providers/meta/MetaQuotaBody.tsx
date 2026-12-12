@@ -34,7 +34,6 @@ export function MetaQuotaBody({ quota, classes }: QuotaBodyProps<MetaQuotaState>
       {data.windows.map((window, index) => {
         const remaining = window.usedPercent === null ? null : 100 - window.usedPercent;
         const resetDisplay = buildResetDisplay(
-          null,
           window.resetAt === undefined ? null : window.resetAt * 1000,
           now,
           i18n.resolvedLanguage

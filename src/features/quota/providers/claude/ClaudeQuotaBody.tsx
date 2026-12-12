@@ -122,12 +122,7 @@ export function ClaudeQuotaBody({
         </div>
       )}
       {(quota.dollarWindows ?? []).map((balance) => {
-        const resetDisplay = buildResetDisplay(
-          null,
-          resolveResetMs([balance.resetsAt]),
-          now,
-          language
-        );
+        const resetDisplay = buildResetDisplay(resolveResetMs([balance.resetsAt]), now, language);
         return (
           <div key={balance.key} className={classes.quotaRow}>
             <div className={classes.quotaRowHeader}>
@@ -171,12 +166,7 @@ export function ClaudeQuotaBody({
             clampedUsed === null ? null : Math.max(0, Math.min(100, 100 - clampedUsed));
           const percentLabel = remaining === null ? '--' : `${Math.round(remaining)}%`;
           const windowLabel = window.labelKey ? t(window.labelKey) : window.label;
-          const resetDisplay = buildResetDisplay(
-            null,
-            window.resetAtMs,
-            now,
-            i18n.resolvedLanguage
-          );
+          const resetDisplay = buildResetDisplay(window.resetAtMs, now, i18n.resolvedLanguage);
 
           const soon = window.id === soonestRowId;
 

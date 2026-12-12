@@ -27,12 +27,7 @@ export function ClaudeResetGrantDetails({ grants, classes }: ClaudeResetGrantDet
         {t('claude_reset.expiry_title', { timezone: resolveTimeZoneLabel() })}
       </div>
       {remaining.map((grant, index) => {
-        const display = buildResetDisplay(
-          null,
-          parseIsoToMs(grant.endsAt),
-          now,
-          i18n.resolvedLanguage
-        );
+        const display = buildResetDisplay(parseIsoToMs(grant.endsAt), now, i18n.resolvedLanguage);
         return (
           <div key={grant.id} className={classes.codexResetCreditRow}>
             <span className={classes.codexResetCreditLabel}>

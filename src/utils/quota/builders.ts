@@ -207,7 +207,6 @@ function kimiLimitLabel(
   };
 }
 
-/** Reset instant for a Kimi row, from an absolute timestamp or a relative countdown. */
 function kimiResetMs(data: Record<string, unknown>): number | null {
   const absolute = resolveResetMs([data.reset_at, data.resetAt, data.reset_time, data.resetTime]);
   if (absolute !== null) return absolute;

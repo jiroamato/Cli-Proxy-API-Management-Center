@@ -10,13 +10,14 @@ import { useTranslation } from 'react-i18next';
 import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import type { ResolvedTheme } from '@/types';
 import { useNow } from '@/hooks/useNow';
+import { buildResetDisplay } from '@/utils/quota';
 import {
   getAuthFileIcon,
   getThemeSurfaceIconBackground,
   getTypeLabel,
   isThemeSurfaceIconProvider,
 } from '@/features/authFiles/constants';
-import { describeLedgerReset, type ProviderSummary, type SummaryMetric } from '../ledger/model';
+import type { ProviderSummary, SummaryMetric } from '../ledger/model';
 import { QUOTA_PROGRESS_HIGH_THRESHOLD, QUOTA_PROGRESS_MEDIUM_THRESHOLD } from './QuotaMeter';
 import styles from './QuotaSummaryStrip.module.scss';
 
@@ -51,7 +52,7 @@ function SegmentedBar({ segments }: { segments: (number | null)[] }) {
 
 function ResetLine({ metric, nowMs }: { metric: SummaryMetric; nowMs: number }) {
   const { t, i18n } = useTranslation();
-  const reset = describeLedgerReset(metric.soonestResetMs, nowMs, i18n.resolvedLanguage);
+  const reset = buildResetDisplay(metric.soonestResetMs, nowMs, i18n.resolvedLanguage);
   if (!reset) return <p className={styles.resetMuted}>{t('quota_management.reset_none')}</p>;
   return (
     <p className={styles.reset}>

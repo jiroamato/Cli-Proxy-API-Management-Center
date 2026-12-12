@@ -42,7 +42,6 @@ export function CodexQuotaBody({
   const planValueClass = planValueClassForTier(resolveCodexCardTier(planType), classes);
 
   const expiryDisplay = buildResetDisplay(
-    null,
     resolveResetMs([quota.subscriptionActiveUntil ?? null]),
     now,
     locale
@@ -101,7 +100,10 @@ export function CodexQuotaBody({
           </div>
           {rateLimitResetCredits.map((credit, index) => {
             const expiresAtMs = parseIsoToMs(credit.expiresAt);
-            const expiresDisplay = buildResetDisplay(credit.expiresAt, expiresAtMs, now, locale);
+            const expiresDisplay = buildResetDisplay(expiresAtMs, now, locale) ?? {
+              absolute: credit.expiresAt,
+              relative: null,
+            };
             // One expression for both the key and the highlight — two copies
             // that drift would emphasize the wrong row.
             const rowId = resetCreditRowId(credit, index);
@@ -147,7 +149,7 @@ export function CodexQuotaBody({
           const windowLabel = window.labelKey
             ? t(window.labelKey, window.labelParams as Record<string, string | number>)
             : window.label;
-          const resetDisplay = buildResetDisplay(null, window.resetAtMs, now, locale);
+          const resetDisplay = buildResetDisplay(window.resetAtMs, now, locale);
 
           const soon = window.id === soonestRowId;
 

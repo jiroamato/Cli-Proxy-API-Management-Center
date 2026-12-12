@@ -16,7 +16,6 @@ import {
   buildClaudeResetExtra,
   buildLedgerCredential,
   buildProviderSummary,
-  describeLedgerReset,
   maskEmails,
   orderLedgerMetrics,
   type LedgerCredential,
@@ -370,18 +369,6 @@ describe('buildLedgerCredential', () => {
     expect(
       buildLedgerCredential('google-ultra', { ...quota, modelErrors: [] }, t)?.message
     ).toBeNull();
-  });
-});
-
-describe('describeLedgerReset', () => {
-  test('countdown leads, instant follows', () => {
-    const display = describeLedgerReset(NOW + DAY, NOW, 'en');
-    expect(display?.relative).toBe('in 1 day');
-    expect(display?.absolute).toMatch(/\d{2}/);
-  });
-
-  test('describes nothing without an instant', () => {
-    expect(describeLedgerReset(null, NOW, 'en')).toBeNull();
   });
 });
 

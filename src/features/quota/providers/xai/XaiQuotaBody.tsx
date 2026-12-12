@@ -92,7 +92,6 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
   // is derived from periodEnd, the weekly quota window). Parse for the
   // countdown; the summary keeps the two periods deliberately distinct.
   const monthlyResetDisplay = buildResetDisplay(
-    null,
     parseIsoToMs(billing.billingPeriodEnd),
     now,
     locale
@@ -112,7 +111,7 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
       ? Math.max(0, Math.min(100, billing.usagePercent))
       : null;
   const weeklyRemaining = weeklyUsed === null ? null : Math.max(0, Math.min(100, 100 - weeklyUsed));
-  const weeklyReset = buildResetDisplay(null, billing.resetAtMs, now, locale);
+  const weeklyReset = buildResetDisplay(billing.resetAtMs, now, locale);
   const weeklyResetDisplay = weeklyReset && {
     ...weeklyReset,
     absolute: t('xai_quota.reset_at', { time: weeklyReset.absolute }),
@@ -129,7 +128,6 @@ export function XaiQuotaBody({ quota, classes }: QuotaBodyProps<XaiQuotaState>) 
   const subscriptionLabel =
     billing.planLabel ?? (planLabelKey ? t(`xai_quota.${planLabelKey}`) : null);
   const headerReset = buildResetDisplay(
-    null,
     hasWeeklyData ? billing.resetAtMs : parseIsoToMs(billing.billingPeriodEnd),
     now,
     locale
