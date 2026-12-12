@@ -76,8 +76,8 @@
 .actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  flex-shrink: 0;
 }
 
 /* 普鲁士蓝药丸主按钮：--primary-solid 底 + --primary-contrast 字 */
