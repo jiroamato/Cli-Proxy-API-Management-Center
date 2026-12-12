@@ -20,10 +20,9 @@
   flex: 1;
   min-width: 0;
   height: 100%;
-  /* 基线 + 两端渐隐：与 LiveWire 的水平 mask 同语汇 */
+  overflow: clip;
   padding-bottom: 3px;
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 2%, #000 98%, transparent);
 }
 
 .bar {
@@ -84,7 +83,6 @@
   height: 0;
   border-bottom: 2px dashed var(--text-quaternary);
   opacity: 0.6;
-  margin-bottom: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
