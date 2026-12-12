@@ -76,8 +76,8 @@
 .actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  flex-shrink: 0;
 }
 
 /* 次按钮：安静的文字链接 */
@@ -137,7 +137,6 @@
 
   .actions {
     justify-content: flex-start;
-    flex-wrap: wrap;
   }
 }
 

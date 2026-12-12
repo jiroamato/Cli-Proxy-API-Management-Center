@@ -77,8 +77,8 @@
 .actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  flex-shrink: 0;
 }
 
 /* 墨色药丸主按钮（深色主题自动反相） */
