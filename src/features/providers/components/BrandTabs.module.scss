@@ -8,7 +8,7 @@
   align-items: stretch;
   gap: 4px 24px;
   min-width: 0;
-  border-bottom: 1px solid var(--border-color);
+  @include tab-strip-bar;
 }
 
 .strip {
@@ -17,8 +17,6 @@
   gap: 2px;
   flex: 0 1 auto;
   min-width: 0;
-  /* 压住外层底线，让激活下划线与发丝线重合 */
-  margin-bottom: -1px;
   @include tab-strip;
 }
 

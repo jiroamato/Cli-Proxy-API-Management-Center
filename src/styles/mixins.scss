@@ -49,8 +49,15 @@
   }
 }
 
+$tab-strip-hairline: 1px;
+
+@mixin tab-strip-bar {
+  border-bottom: $tab-strip-hairline solid var(--border-color);
+}
+
 @mixin tab-strip {
   overflow-x: auto;
+  margin-bottom: -$tab-strip-hairline;
   scrollbar-width: none;
   --fade-start: 0px;
   --fade-end: 0px;
