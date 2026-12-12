@@ -117,8 +117,9 @@ export function UsagePage() {
   const handleEnable = async () => {
     setEnabling(true);
     try {
-      const live = await enableRecording();
-      if (!live) showNotification(t('usage.disabled.not_started'), 'warning');
+      const start = await enableRecording();
+      if (start === 'connection_changed') return;
+      if (start === 'not_started') showNotification(t('usage.disabled.not_started'), 'warning');
       // The config page caches the full config; make it pick up the new flag.
       void fetchConfig(true).catch(() => undefined);
     } catch (enableError) {
