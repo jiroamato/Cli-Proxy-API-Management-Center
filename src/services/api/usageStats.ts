@@ -293,11 +293,14 @@ export const usageStatsApi = {
    * Turns on usage recording (the `usage-statistics-enabled` config flag) and
    * resolves to whether it went live. The server applies the flag on a config
    * reload that finishes after the PUT returns, so an immediate read would
-   * still get 409.
+   * still get 409. Once the connection changes, it stops reading and resolves
+   * to false.
    */
   enableRecording: async (): Promise<boolean> => {
+    const connection = apiClient.getConnectionRevision();
     await apiClient.put('/config/observability/usage/usage-statistics-enabled', true);
     for (let attempt = 0; attempt < RECORDING_START_ATTEMPTS; attempt += 1) {
+      if (connection !== apiClient.getConnectionRevision()) return false;
       try {
         await apiClient.get('/observability/usage/settings', { timeout: USAGE_STATS_TIMEOUT_MS });
         return true;
