@@ -142,7 +142,7 @@ function ExtraLine({ line, nowMs }: { line: LedgerExtraLine; nowMs: number }) {
         <Fragment key={index}>
           {index > 0 && (
             <>
-              {' '}
+              <span className={styles.space}> </span>
               <span className={styles.dot} aria-hidden="true">
                 ·
               </span>
