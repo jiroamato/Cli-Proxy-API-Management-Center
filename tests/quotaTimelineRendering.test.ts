@@ -1,12 +1,15 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
 import { QuotaTimeline } from '../src/features/quota/components/QuotaTimeline';
 import { describeLedgerReset, maskEmails } from '../src/features/quota/ledger/model';
 import type { QuotaFileEntry } from '../src/features/quota/logic';
+import type { QuotaCardState } from '../src/features/quota/providers';
+import { DEVIN_CONFIG } from '../src/features/quota/providers/devin/data';
+import { apiCallApi } from '../src/services/api/apiCall';
 import { readDevinQuotaResponse } from '../src/services/api/devinQuota';
-import { buildKimiQuotaRows, formatInstantShort } from '../src/utils/quota';
+import { buildKimiQuotaRows, formatInstantShort, formatRelativeInstant } from '../src/utils/quota';
 import { getQuotaDisplayName } from '../src/utils/quota/identity';
 
 const entries: QuotaFileEntry[] = [
@@ -279,5 +282,158 @@ describe('QuotaTimeline chart note', () => {
     const empty = render('session', 168, new Date(2026, 7, 1, 12).getTime());
     expect(empty).toContain(i18n.t('quota_management.windows_empty_session'));
     expect(empty).not.toContain('data-info-tip');
+  });
+});
+
+describe('QuotaTimeline in Chinese', () => {
+  const HOUR = 60 * 60 * 1000;
+  const now = Date.parse('2099-01-01T12:00:00Z');
+  const english = i18n.getFixedT('en');
+  const original = i18n.language;
+  const devinFile = { name: 'devin-dave.json', provider: 'devin', authIndex: '7' };
+  const devinPayload = {
+    userStatus: {
+      planStatus: {
+        dailyQuotaRemainingPercent: 62,
+        weeklyQuotaRemainingPercent: 40,
+        dailyQuotaResetAtUnix: (now + 10 * HOUR) / 1000,
+        weeklyQuotaResetAtUnix: (now + 96 * HOUR) / 1000,
+      },
+    },
+  };
+  const credit = { grantedAtMs: now - 24 * HOUR, expiresAtMs: now + 120 * HOUR };
+  const codexQuotaFetchedInEnglish = {
+    status: 'success',
+    windows: [
+      {
+        id: 'five-hour',
+        label: english('codex_quota.primary_window'),
+        labelKey: 'codex_quota.primary_window',
+        usedPercent: 12,
+        resetAtMs: now + 2 * HOUR,
+        periodHours: 5,
+      },
+      {
+        id: 'weekly',
+        label: english('codex_quota.secondary_window'),
+        labelKey: 'codex_quota.secondary_window',
+        usedPercent: 55,
+        resetAtMs: now + 72 * HOUR,
+        periodHours: 168,
+      },
+    ],
+    rateLimitResetCredits: [
+      {
+        id: 'credit-1',
+        status: 'available',
+        grantedAt: new Date(credit.grantedAtMs).toISOString(),
+        expiresAt: new Date(credit.expiresAtMs).toISOString(),
+      },
+    ],
+  };
+
+  const render = (quotas: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      createElement(QuotaTimeline, {
+        entries: Object.keys(quotas).map((name) => ({
+          file: { name, type: name.split('-')[0] },
+          type: name.split('-')[0] as QuotaFileEntry['type'],
+        })),
+        quotaFor: (entry: QuotaFileEntry) => quotas[entry.file.name] as QuotaCardState | undefined,
+        displayNameFor: (entry: QuotaFileEntry) => entry.file.name,
+        resolvedTheme: 'light',
+        now,
+      })
+    );
+
+  const readableStrings = (markup: string) =>
+    [...markup.matchAll(/>([^<]+)<|\s(?:title|aria-label)="([^"]*)"/g)].map((match) =>
+      (match[1] ?? match[2]).replace(/&(?:amp|lt|gt|quot|#x27);/g, ' ')
+    );
+
+  beforeAll(() => i18n.changeLanguage('zh-CN'));
+  afterAll(() => i18n.changeLanguage(original));
+
+  test('relabels a Devin lane fetched while the UI was English', async () => {
+    const request = spyOn(apiCallApi, 'request').mockResolvedValue({
+      statusCode: 200,
+      header: {},
+      bodyText: JSON.stringify(devinPayload),
+      body: devinPayload,
+    });
+    const fetched = await DEVIN_CONFIG.fetchQuota(devinFile, english);
+    request.mockRestore();
+
+    const markup = render({ 'devin-dave.json': { status: 'success', ...fetched } });
+
+    expect(markup).toContain(i18n.t('devin_quota.daily'));
+    expect(markup).toContain(i18n.t('devin_quota.weekly'));
+    expect(markup).not.toContain(english('devin_quota.daily'));
+    expect(markup).not.toContain(english('devin_quota.weekly'));
+  });
+
+  test('writes lane labels, periods, and tooltips without English', () => {
+    const markup = render({
+      'devin-dave.json': {
+        status: 'success',
+        ...readDevinQuotaResponse(devinPayload, now),
+      },
+      'codex-alice.json': codexQuotaFetchedInEnglish,
+    });
+
+    const latin = readableStrings(markup)
+      .map((text) => text.replace(/devin-dave\.json|codex-alice\.json/g, ''))
+      .flatMap((text) => text.match(/[A-Za-z]+/g) ?? []);
+    expect(latin).toEqual([]);
+    expect(markup).toContain(i18n.t('quota_management.windows_period_days', { count: 7 }));
+    expect(markup).toContain(i18n.t('plugin_quota.remaining_percent', { percent: 40 }));
+
+    const creditTitle = markup.match(/title="([^"]*)" role="img"/)?.[1];
+    const locale = i18n.resolvedLanguage;
+    expect(creditTitle?.split('\n')).toEqual([
+      i18n.t('quota_management.windows_reset_credit'),
+      i18n.t('quota_management.windows_credit_granted', {
+        date: formatInstantShort(credit.grantedAtMs, locale),
+      }),
+      i18n.t('quota_management.windows_credit_expires', {
+        date: formatInstantShort(credit.expiresAtMs, locale),
+      }),
+      formatRelativeInstant(credit.expiresAtMs, now, locale),
+    ]);
+  });
+
+  test('names Kimi and Antigravity limits the way their cards do', () => {
+    const kimi = render({
+      'kimi-real.json': {
+        status: 'success',
+        rows: buildKimiQuotaRows({
+          usage: { used: '20', limit: '100', resetTime: new Date(now + 72 * HOUR).toISOString() },
+        }),
+      },
+    });
+    expect(kimi).toContain(`${i18n.t('kimi_quota.weekly_limit')} <b>80%</b>`);
+
+    const antigravity = render({
+      'antigravity-ann.json': {
+        status: 'success',
+        groups: [
+          {
+            id: 'gemini',
+            label: 'Gemini Models',
+            buckets: [
+              {
+                label: 'Weekly Limit Remaining',
+                window: 'weekly',
+                remainingFraction: 0.8,
+                resetAtMs: now + 72 * HOUR,
+                periodHours: 168,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(antigravity).toContain(`${i18n.t('antigravity_quota.weekly_limit')} <b>80%</b>`);
+    expect(antigravity).not.toContain('Weekly Limit Remaining');
   });
 });

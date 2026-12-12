@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import type { DevinQuotaData, DevinQuotaState } from '@/types';
 import { apiCallApi } from '@/services/api/apiCall';
 import { useQuotaStore } from '@/stores/useQuotaStore';
@@ -12,14 +11,6 @@ const fetchSnapshot = createDevinQuotaFetcher({
     const state = useQuotaStore.getState();
     return { session: state.cacheGeneration, file: state.fileGenerations[name] ?? 0 };
   },
-});
-
-const withLabels = (quota: DevinQuotaData, t: TFunction): DevinQuotaData => ({
-  ...quota,
-  windows: quota.windows.map((window) => ({
-    ...window,
-    label: t(`devin_quota.${window.id}`),
-  })),
 });
 
 const emptyData = (): DevinQuotaData => ({
@@ -36,7 +27,7 @@ export const DEVIN_CONFIG: QuotaProviderData<DevinQuotaState, DevinQuotaData> = 
   filterFn: (file) => isDevinFile(file) && !isDisabledAuthFile(file),
   fetchQuota: async (file, t) => {
     try {
-      return withLabels(await fetchSnapshot(file), t);
+      return await fetchSnapshot(file);
     } catch (error: unknown) {
       if (error instanceof DevinQuotaError) {
         error.message = t(`devin_quota.${error.code}`);

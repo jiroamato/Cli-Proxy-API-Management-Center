@@ -11,6 +11,7 @@
  */
 
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
+import { resolveAntigravityBucketLabelKey } from './providers/antigravity/labels';
 import type { QuotaProviderType } from './providers/types';
 
 export { DAY_MS, HOUR_MS };
@@ -26,12 +27,14 @@ export const TIMELINE_SPAN_DAYS: Record<TimelineMode, number> = {
 /** The rolling window the session view projects, in hours. */
 const SESSION_PERIOD_HOURS = 5;
 
+export type TimelineLimitLabel =
+  { label: string } | { labelKey: string; labelParams?: Record<string, string | number> };
+
 /** A limit summarized in the lane's left column. */
-export interface TimelineLimit {
-  label: string;
+export type TimelineLimit = TimelineLimitLabel & {
   /** Remaining percent, 0..100. */
   remaining: number;
-}
+};
 
 /** A manual quota-reset credit attached to a Codex credential. */
 export interface TimelineResetCredit {
@@ -334,9 +337,14 @@ export function laneHasWindow(lane: TimelineLane): boolean {
 /* ------------------------------------------------------------------ lanes */
 
 /** Shape the lane builder reads. Deliberately structural — see the note below. */
-interface WindowLike {
-  id?: string;
+interface LabelLike {
   label?: string;
+  labelKey?: string;
+  labelParams?: Record<string, string | number>;
+}
+
+interface WindowLike extends LabelLike {
+  id?: string;
   usedPercent?: number | null;
   resetAtMs?: number | null;
   periodHours?: number | null;
@@ -349,9 +357,7 @@ interface ResetCreditLike {
   expiresAt?: string;
 }
 
-interface KimiRowLike {
-  label?: string;
-  labelKey?: string;
+interface KimiRowLike extends LabelLike {
   used: number;
   limit: number;
   resetAtMs?: number | null;
@@ -368,6 +374,7 @@ interface XaiBillingLike {
 
 interface AntigravityBucketLike {
   label?: string;
+  window?: string;
   /** Fraction 0..1 of quota REMAINING — the inverse of the percent-used providers. */
   remainingFraction?: number | null;
   resetAtMs?: number | null;
@@ -396,6 +403,9 @@ export interface TimelineLaneInput {
 }
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+
+const limitLabel = ({ label, labelKey, labelParams }: LabelLike): TimelineLimitLabel =>
+  labelKey ? { labelKey, labelParams } : { label: label ?? '' };
 
 /** Independent Antigravity pools must not compete for a single account lane. */
 export function buildTimelineLanes(
@@ -504,7 +514,7 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       limits: windows
         .filter((window) => typeof window.usedPercent === 'number')
         .map((window) => ({
-          label: window.label ?? '',
+          ...limitLabel(window),
           remaining: clampPercent(100 - (window.usedPercent as number)),
         })),
       resetCredits,
@@ -517,7 +527,6 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
         quota as {
           windows?: {
             id: string;
-            label?: string;
             remainingPercent: number | null;
             resetAtMs: number | null;
             periodHours: number;
@@ -534,7 +543,7 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       limits: windows
         .filter((window) => window.remainingPercent !== null)
         .map((window) => ({
-          label: window.label ?? window.id,
+          ...limitLabel({ labelKey: `devin_quota.${window.id}` }),
           remaining: window.remainingPercent as number,
         })),
     };
@@ -579,13 +588,19 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
         ? clampPercent(Math.round(bucket.remainingFraction * 100))
         : null;
 
+    const bucketLabel = ({ label = '', window }: AntigravityBucketLike): TimelineLimitLabel => {
+      if (provider === 'plugin') return { label };
+      const key = resolveAntigravityBucketLabelKey(label, window);
+      return key ? { labelKey: `antigravity_quota.${key}` } : { label };
+    };
+
     return {
       ...empty,
       anchorMs: chosen.resetAtMs ?? null,
       periodHours: chosen.periodHours ?? null,
       remaining: remainingOf(chosen),
       limits: buckets
-        .map((bucket) => ({ label: bucket.label ?? '', remaining: remainingOf(bucket) }))
+        .map((bucket) => ({ ...bucketLabel(bucket), remaining: remainingOf(bucket) }))
         .filter((limit): limit is TimelineLimit => limit.remaining !== null),
     };
   }
@@ -607,7 +622,7 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       periodHours: chosen.periodHours ?? null,
       remaining: remainingOf(chosen),
       limits: rows
-        .map((row) => ({ label: row.label ?? '', remaining: remainingOf(row) }))
+        .map((row) => ({ ...limitLabel(row), remaining: remainingOf(row) }))
         .filter((limit): limit is TimelineLimit => limit.remaining !== null),
     };
   }
@@ -648,7 +663,7 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       remaining: remainingOf(chosen),
       limits: windows
         .map((window) => ({
-          label: `meta_quota.${window.id}`,
+          ...limitLabel({ labelKey: `meta_quota.${window.id}` }),
           remaining: remainingOf(window),
         }))
         .filter((limit): limit is TimelineLimit => limit.remaining !== null),
