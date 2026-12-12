@@ -2,13 +2,12 @@ import type { TFunction } from 'i18next';
 import type { QuotaCardState } from '@/features/quota/providers';
 import { apiClient } from '@/services/api/client';
 import { useNotificationStore } from '@/stores/useNotificationStore';
-import type { AuthFileItem, CodexQuotaState } from '@/types';
+import type { CodexQuotaState } from '@/types';
 import { selectableResetCredits } from '@/utils/quota/resetCredits';
-import { quotaDisplayNameNow } from '../../showEmails';
 import { ResetCreditPicker } from './ResetCreditPicker';
 
 export function confirmResetCredit(
-  file: AuthFileItem,
+  fileName: string,
   quota: QuotaCardState | undefined,
   t: TFunction,
   onRedeem: (creditId: string) => Promise<void>
@@ -28,7 +27,7 @@ export function confirmResetCredit(
     title: t('codex_quota.reset_confirm_title'),
     message: (
       <ResetCreditPicker
-        fileName={quotaDisplayNameNow(file)}
+        fileName={fileName}
         options={options}
         defaultId={selectedId}
         onSelect={(creditId) => {

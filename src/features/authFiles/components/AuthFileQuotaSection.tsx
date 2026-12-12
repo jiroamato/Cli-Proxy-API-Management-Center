@@ -10,7 +10,7 @@ import {
 } from '@/stores';
 import type { AuthFileItem, ClaudeQuotaState } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
-import { getQuotaCacheKey } from '@/utils/quota/identity';
+import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
 import { isRuntimeOnlyAuthFile, type QuotaProviderType } from '@/features/authFiles/constants';
 import { Button } from '@/components/ui/Button';
 import { IconRefreshCw } from '@/components/ui/icons';
@@ -40,7 +40,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   const { file, quotaType, disableControls } = props;
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
-  const { resetQuota, resettingQuotaName } = useQuotaActions(disableControls);
+  const { resetQuota, resettingQuotaName } = useQuotaActions(disableControls, getQuotaDisplayName);
   const adapter = QUOTA_ADAPTERS[quotaType];
   const cacheKey = getQuotaCacheKey(file);
   const resettingQuota = resettingQuotaName === cacheKey;

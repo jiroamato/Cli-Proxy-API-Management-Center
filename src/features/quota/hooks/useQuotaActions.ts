@@ -17,12 +17,14 @@ import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { enrichQuotaInBackground } from '../quotaEnrichment';
 import { getQuotaMap, getQuotaSetter, type QuotaAdapter, type QuotaCardState } from '../providers';
-import { quotaDisplayNameNow } from '../showEmails';
 
 const getQuotaState = (adapter: QuotaAdapter, file: AuthFileItem): QuotaCardState | undefined =>
   getQuotaMap(adapter)[getQuotaCacheKey(file)];
 
-export function useQuotaActions(disableControls: boolean) {
+export function useQuotaActions(
+  disableControls: boolean,
+  displayName: (file: AuthFileItem) => string
+) {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [resettingQuotaName, setResettingQuotaName] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function useQuotaActions(disableControls: boolean) {
           }));
           void enrichQuotaInBackground(adapter, file, data, successState, t);
           showNotification(
-            t('auth_files.quota_refresh_success', { name: quotaDisplayNameNow(file) }),
+            t('auth_files.quota_refresh_success', { name: displayName(file) }),
             'success'
           );
         });
@@ -64,13 +66,13 @@ export function useQuotaActions(disableControls: boolean) {
             [cacheKey]: adapter.buildErrorState(message, status, err),
           }));
           showNotification(
-            t('auth_files.quota_refresh_failed', { name: quotaDisplayNameNow(file), message }),
+            t('auth_files.quota_refresh_failed', { name: displayName(file), message }),
             'error'
           );
         });
       }
     },
-    [disableControls, resettingQuotaName, showNotification, t]
+    [disableControls, displayName, resettingQuotaName, showNotification, t]
   );
 
   const resetQuota = useCallback(
@@ -82,7 +84,7 @@ export function useQuotaActions(disableControls: boolean) {
       const quota = getQuotaState(adapter, file);
       if (quota?.status === 'loading' || resettingQuotaName === cacheKey) return;
 
-      confirmResetCredit(file, quota, t, async (creditId) => {
+      confirmResetCredit(displayName(file), quota, t, async (creditId) => {
         // A refresh or credential invalidation can replace the list while the picker is open.
         if (getQuotaState(adapter, file) !== quota) {
           showNotification(t('codex_quota.reset_credit_unavailable'), 'warning');
@@ -102,7 +104,7 @@ export function useQuotaActions(disableControls: boolean) {
               showNotification(state.error ?? t('common.unknown_error'), 'warning');
             } else {
               showNotification(
-                t('codex_quota.reset_success', { name: quotaDisplayNameNow(file) }),
+                t('codex_quota.reset_success', { name: displayName(file) }),
                 'success'
               );
             }
@@ -111,7 +113,7 @@ export function useQuotaActions(disableControls: boolean) {
           const message = err instanceof Error ? err.message : t('common.unknown_error');
           commitIfQuotaCacheCurrent(cacheGeneration, () => {
             showNotification(
-              t('codex_quota.reset_failed', { name: quotaDisplayNameNow(file), message }),
+              t('codex_quota.reset_failed', { name: displayName(file), message }),
               'error'
             );
           });
@@ -120,7 +122,7 @@ export function useQuotaActions(disableControls: boolean) {
         }
       });
     },
-    [disableControls, resettingQuotaName, showNotification, t]
+    [disableControls, displayName, resettingQuotaName, showNotification, t]
   );
 
   return { resettingQuotaName, refreshQuota, resetQuota };
