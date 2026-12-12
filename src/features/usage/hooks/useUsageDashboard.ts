@@ -173,6 +173,7 @@ export function useUsageDashboard(rangeId: UsageRangeId) {
       const live = await usageStatsApi.enableRecording();
       if (!isCurrent()) return 'connection_changed';
       await refresh();
+      if (!isCurrent()) return 'connection_changed';
       return live ? 'live' : 'not_started';
     } catch (enableError) {
       if (isCurrent()) throw enableError;

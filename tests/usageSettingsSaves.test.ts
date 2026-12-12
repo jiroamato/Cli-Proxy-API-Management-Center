@@ -169,3 +169,15 @@ test('turning on recording that fails on its own connection still rejects', asyn
   flow.failRecording(new Error('invalid_config'));
   await expect(turningOn).rejects.toThrow('invalid_config');
 });
+
+test('turning on recording reports nothing when the connection changes during its reload', async () => {
+  const flow = await openDashboardOnServerA();
+  const turningOn = flow.turnOnRecording();
+  await flow.recordingSent;
+  spyOn(usageStatsApi, 'getSettings').mockImplementation(async () => {
+    flow.switchConnection();
+    return { settings: { modelPrices: {}, accountPlans: [] }, defaultPrices: {} };
+  });
+  flow.finishRecording(false);
+  await expect(turningOn).resolves.toBe('connection_changed');
+});
