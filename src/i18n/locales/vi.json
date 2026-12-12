@@ -281,7 +281,7 @@
     "pagination_next": "Sau",
     "pagination_info": "Trang {{current}} / {{total}} · {{count}} file",
     "search_label": "Tìm kiếm cấu hình",
-    "search_placeholder": "Lọc theo tên, tài khoản, loại hoặc provider. Dùng * làm ký tự đại diện",
+    "search_placeholder": "Tên, tài khoản hoặc lỗi; hỗ trợ *",
     "problem_filter_label": "Lọc trạng thái",
     "problem_filter_all": "Tất cả",
     "problem_filter_enabled": "Đang bật",

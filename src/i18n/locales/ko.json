@@ -327,7 +327,7 @@
     "pagination_next": "다음",
     "pagination_info": "{{current}} / {{total}} 페이지 · {{count}}개 파일",
     "search_label": "이름, 계정, 유형, 공급자 또는 오류 메시지로 자격 증명 검색",
-    "search_placeholder": "이름, 계정, 유형, 공급자 또는 오류(403, 429, invalid) 검색. 와일드카드로 * 사용 가능",
+    "search_placeholder": "이름, 계정 또는 오류; * 와일드카드",
     "problem_filter_label": "상태 필터",
     "problem_filter_all": "전체",
     "problem_filter_enabled": "활성화",
