@@ -488,35 +488,26 @@ export const buildModelRows = (
   buildBreakdownRows(groups, 'model', limit, view === 'tokens' ? 'tokens' : undefined);
 
 export interface ValueAxis {
-  /** From 0 up to the axis maximum, evenly spaced. */
   ticks: number[];
-  /** Decimal places that print every tick exactly. */
-  decimals: number;
+  stepDecimals: number;
 }
 
-/**
- * Ticks for a bar chart's value axis: `intervals` even steps from 0 that clear
- * the peak. Each step is a whole number of the finest unit a label prints
- * (10^-maxDecimals), so no two ticks round to the same label.
- */
+const fractionDigits = (units: number, maxDecimals: number): number =>
+  maxDecimals > 0 && units % 10 === 0 ? fractionDigits(units / 10, maxDecimals - 1) : maxDecimals;
+
 export function valueAxis(peak: number, intervals: number, maxDecimals: number): ValueAxis {
   const scale = 10 ** maxDecimals;
   const stepUnits = axisMax(peak * scale, intervals) / intervals;
-  let decimals = maxDecimals;
-  for (let units = stepUnits; decimals > 0 && units % 10 === 0; units /= 10) decimals -= 1;
   return {
     ticks: Array.from({ length: intervals + 1 }, (_, index) => (index * stepUnits) / scale),
-    decimals,
+    stepDecimals: fractionDigits(stepUnits, maxDecimals),
   };
 }
 
-/**
- * USD for axis ticks: whole dollars lose their cents ($40, not $40.00); other
- * ticks print `decimals` places, at least cents.
- */
-export function formatUsdTick(value: number, decimals = 2): string {
+/** USD for axis ticks: whole dollars lose their cents ($40, not $40.00). */
+export function formatUsdTick(value: number, stepDecimals = 0): string {
   if (Math.abs(value) >= 1000) return formatUsd(value);
-  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(Math.max(2, decimals))}`;
+  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(Math.max(2, stepDecimals))}`;
 }
 
 /** USD with precision that suits its size: $0.0042, $3.18, $1,204, $12.4K. */

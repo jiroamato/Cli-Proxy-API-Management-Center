@@ -16,7 +16,6 @@ type ChartMode = 'tokens' | 'cost';
 
 const CHART_MODES: readonly ChartMode[] = ['tokens', 'cost'];
 const AXIS_INTERVALS = 4;
-/** formatUsd prints nothing finer than $0.0001. */
 const USD_AXIS_DECIMALS = 4;
 const MAX_X_LABELS = 8;
 const MODEL_COLORS = [
@@ -141,7 +140,7 @@ export function UsageChart({ series, bucket, topModels }: UsageChartProps) {
   const formatTick =
     mode === 'tokens'
       ? formatCompactNumber
-      : (value: number) => formatUsdTick(value, axis.decimals);
+      : (value: number) => formatUsdTick(value, axis.stepDecimals);
   // Hide legend entries (such as "Other models") that have nothing to show.
   const visibleSegments = segments.filter((segment) =>
     series.some((point) => segment.valueOf(point) > 0)

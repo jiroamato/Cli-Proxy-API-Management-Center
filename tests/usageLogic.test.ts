@@ -330,18 +330,11 @@ describe('formatters', () => {
     expect(formatUsdTick(4000)).toBe('$4,000');
   });
 
-  test('formatUsdTick prints sub-dollar ticks to the decimals asked for', () => {
-    expect(formatUsdTick(0.005, 3)).toBe('$0.005');
-    expect(formatUsdTick(0.01, 3)).toBe('$0.010');
-    expect(formatUsdTick(0.5, 1)).toBe('$0.50');
-    expect(formatUsdTick(1, 3)).toBe('$1');
-  });
-
   describe('valueAxis labels', () => {
     const tokenLabels = (peak: number) => valueAxis(peak, 4, 0).ticks.map(formatCompactNumber);
     const costLabels = (peak: number) => {
       const axis = valueAxis(peak, 4, 4);
-      return axis.ticks.map((tick) => formatUsdTick(tick, axis.decimals));
+      return axis.ticks.map((tick) => formatUsdTick(tick, axis.stepDecimals));
     };
     const SUFFIXES = ['', 'K', 'M', 'B', 'T'];
     const parseLabel = (label: string): number => {
@@ -367,6 +360,7 @@ describe('formatters', () => {
     test('keep cost ticks apart below a cent and below $0.0001', () => {
       expect(costLabels(0.000003)).toEqual(['$0', '$0.0001', '$0.0002', '$0.0003', '$0.0004']);
       expect(costLabels(0.018)).toEqual(['$0', '$0.005', '$0.010', '$0.015', '$0.020']);
+      expect(costLabels(0.7)).toEqual(['$0', '$0.20', '$0.40', '$0.60', '$0.80']);
       expect(costLabels(0.9)).toEqual(['$0', '$0.25', '$0.50', '$0.75', '$1']);
       expect(costLabels(33.7)).toEqual(['$0', '$10', '$20', '$30', '$40']);
       expect(costLabels(5000)).toEqual(['$0', '$1,500', '$3,000', '$4,500', '$6,000']);

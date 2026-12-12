@@ -11,7 +11,6 @@ const day = (key: string, inputTokens: number): SeriesPoint => ({
   costByModel: {},
 });
 
-/** Y-axis labels, bottom to top. */
 const yAxisLabels = (series: SeriesPoint[]): string[] => {
   const markup = renderToStaticMarkup(
     createElement(UsageChart, { series, bucket: 'day', topModels: [] })
