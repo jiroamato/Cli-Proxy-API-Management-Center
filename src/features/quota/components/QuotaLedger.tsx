@@ -20,6 +20,7 @@ import {
   describeLedgerReset,
   type LedgerCredential,
   type LedgerExtra,
+  type LedgerExtraLine,
   type LedgerMetric,
 } from '../ledger/model';
 import { useQuotaEntryActions } from '../hooks/useQuotaEntryActions';
@@ -119,7 +120,16 @@ function MetricCell({ metric, nowMs }: { metric: LedgerMetric; nowMs: number }) 
   );
 }
 
+function extraLineText(line: LedgerExtraLine, nowMs: number, locale?: string): string {
+  const reset =
+    line.atMs === null
+      ? null
+      : describeLedgerReset({ resetAtMs: line.atMs, resetLabel: null }, nowMs, locale);
+  return [line.text, reset?.relative, reset?.absolute].filter(Boolean).join(' · ');
+}
+
 function ExtraCell({ extra, nowMs }: { extra: LedgerExtra; nowMs: number }) {
+  const { i18n } = useTranslation();
   return (
     <div className={styles.extra}>
       <p className={styles.extraTitle}>{extra.title}</p>
@@ -130,8 +140,12 @@ function ExtraCell({ extra, nowMs }: { extra: LedgerExtra; nowMs: number }) {
         </p>
       )}
       {extra.lines.map((line) => (
-        <p key={line.id} className={styles.extraLine}>
-          <span title={line.text}>{line.text}</span>
+        <p
+          key={line.id}
+          className={styles.extraLine}
+          title={extraLineText(line, nowMs, i18n.resolvedLanguage)}
+        >
+          <span>{line.text}</span>
           {line.atMs !== null && (
             <>
               <span className={styles.dot} aria-hidden="true">
