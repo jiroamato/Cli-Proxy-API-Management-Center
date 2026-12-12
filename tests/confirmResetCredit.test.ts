@@ -26,7 +26,7 @@ function openConfirmation() {
     ],
   };
   const redeem = mock(async (_id: string) => {});
-  confirmResetCredit({ name: 'fixture.json' }, quota, i18n.t, redeem);
+  confirmResetCredit('fixture.json', quota, i18n.t, redeem);
   return { redeem, options: useNotificationStore.getState().confirmation.options! };
 }
 
@@ -56,7 +56,7 @@ test('warns instead of substituting another reset if the selection expires', asy
 
 test('does not offer confirmation without selectable credits', () => {
   const redeem = mock(async (_id: string) => {});
-  confirmResetCredit({ name: 'fixture.json' }, undefined, i18n.t, redeem);
+  confirmResetCredit('fixture.json', undefined, i18n.t, redeem);
   expect(useNotificationStore.getState().confirmation.isOpen).toBeFalse();
   expect(redeem).not.toHaveBeenCalled();
 });
