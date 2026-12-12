@@ -177,6 +177,12 @@ describe('usageStatsApi.enableRecording', () => {
     apiCode: 'usage_statistics_disabled',
   });
 
+  const skipPollDelay = () =>
+    spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void) => {
+      callback();
+      return 0;
+    }) as unknown as typeof setTimeout);
+
   test('resolves live once the usage endpoints stop answering 409', async () => {
     const put = spyOn(apiClient, 'put').mockResolvedValue({ status: 'ok' });
     const get = spyOn(apiClient, 'get')
@@ -192,12 +198,43 @@ describe('usageStatsApi.enableRecording', () => {
   test('resolves not live when recording never starts', async () => {
     spyOn(apiClient, 'put').mockResolvedValue({ status: 'ok' });
     spyOn(apiClient, 'get').mockRejectedValue(disabled);
-    spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void) => {
-      callback();
-      return 0;
-    }) as unknown as typeof setTimeout);
+    skipPollDelay();
 
     expect(await usageStatsApi.enableRecording()).toBe(false);
+  });
+
+  test('reads nothing from the next server when the connection changes during the PUT', async () => {
+    let connection = 1;
+    spyOn(apiClient, 'getConnectionRevision').mockImplementation(() => connection);
+    spyOn(apiClient, 'put').mockImplementation(async () => {
+      connection = 2;
+      return { status: 'ok' };
+    });
+    const reads: number[] = [];
+    spyOn(apiClient, 'get').mockImplementation(async () => {
+      reads.push(connection);
+      throw disabled;
+    });
+    skipPollDelay();
+
+    expect(await usageStatsApi.enableRecording()).toBe(false);
+    expect(reads).toEqual([]);
+  });
+
+  test('stops reading when the connection changes between two reads', async () => {
+    let connection = 1;
+    spyOn(apiClient, 'getConnectionRevision').mockImplementation(() => connection);
+    spyOn(apiClient, 'put').mockResolvedValue({ status: 'ok' });
+    const reads: number[] = [];
+    spyOn(apiClient, 'get').mockImplementation(async () => {
+      reads.push(connection);
+      connection = 2;
+      throw disabled;
+    });
+    skipPollDelay();
+
+    expect(await usageStatsApi.enableRecording()).toBe(false);
+    expect(reads).toEqual([1]);
   });
 
   test('passes on an error other than disabled recording', async () => {
