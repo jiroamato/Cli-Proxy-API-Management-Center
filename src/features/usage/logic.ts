@@ -3,6 +3,7 @@
  * subscription value, and breakdown rows. No React, no I/O.
  */
 
+import { axisMax } from '@/features/dashboard/utils';
 import type { AccountPlan, UsageGroup, UsageMetrics } from '@/services/api/usageStats';
 import { formatPercent } from '@/utils/format';
 
@@ -486,23 +487,27 @@ export const buildModelRows = (
 ): Breakdown =>
   buildBreakdownRows(groups, 'model', limit, view === 'tokens' ? 'tokens' : undefined);
 
-const AXIS_STEPS = [1, 2, 2.5, 4, 5, 8, 10] as const;
+export interface ValueAxis {
+  ticks: number[];
+  stepDecimals: number;
+}
 
-/**
- * Rounds a peak up to a readable axis maximum that divides into four even
- * intervals. Works for fractional peaks (small costs) as well as large counts.
- */
-export function axisCeil(peak: number): number {
-  if (!Number.isFinite(peak) || peak <= 0) return 1;
-  const magnitude = 10 ** Math.floor(Math.log10(peak));
-  const normalized = peak / magnitude;
-  const step = AXIS_STEPS.find((candidate) => normalized <= candidate) ?? 10;
-  return step * magnitude;
+const fractionDigits = (units: number, maxDecimals: number): number =>
+  maxDecimals > 0 && units % 10 === 0 ? fractionDigits(units / 10, maxDecimals - 1) : maxDecimals;
+
+export function valueAxis(peak: number, intervals: number, maxDecimals: number): ValueAxis {
+  const scale = 10 ** maxDecimals;
+  const stepUnits = axisMax(peak * scale, intervals) / intervals;
+  return {
+    ticks: Array.from({ length: intervals + 1 }, (_, index) => (index * stepUnits) / scale),
+    stepDecimals: fractionDigits(stepUnits, maxDecimals),
+  };
 }
 
 /** USD for axis ticks: whole dollars lose their cents ($40, not $40.00). */
-export function formatUsdTick(value: number): string {
-  return Number.isInteger(value) && Math.abs(value) < 1000 ? `$${value}` : formatUsd(value);
+export function formatUsdTick(value: number, stepDecimals = 0): string {
+  if (Math.abs(value) >= 1000) return formatUsd(value);
+  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(Math.max(2, stepDecimals))}`;
 }
 
 /** USD with precision that suits its size: $0.0042, $3.18, $1,204, $12.4K. */
