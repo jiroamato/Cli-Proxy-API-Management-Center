@@ -3,6 +3,7 @@
  * subscription value, and breakdown rows. No React, no I/O.
  */
 
+import { axisMax } from '@/features/dashboard/utils';
 import type { AccountPlan, UsageGroup, UsageMetrics } from '@/services/api/usageStats';
 import { formatPercent } from '@/utils/format';
 
@@ -486,23 +487,36 @@ export const buildModelRows = (
 ): Breakdown =>
   buildBreakdownRows(groups, 'model', limit, view === 'tokens' ? 'tokens' : undefined);
 
-const AXIS_STEPS = [1, 2, 2.5, 4, 5, 8, 10] as const;
-
-/**
- * Rounds a peak up to a readable axis maximum that divides into four even
- * intervals. Works for fractional peaks (small costs) as well as large counts.
- */
-export function axisCeil(peak: number): number {
-  if (!Number.isFinite(peak) || peak <= 0) return 1;
-  const magnitude = 10 ** Math.floor(Math.log10(peak));
-  const normalized = peak / magnitude;
-  const step = AXIS_STEPS.find((candidate) => normalized <= candidate) ?? 10;
-  return step * magnitude;
+export interface ValueAxis {
+  /** From 0 up to the axis maximum, evenly spaced. */
+  ticks: number[];
+  /** Decimal places that print every tick exactly. */
+  decimals: number;
 }
 
-/** USD for axis ticks: whole dollars lose their cents ($40, not $40.00). */
-export function formatUsdTick(value: number): string {
-  return Number.isInteger(value) && Math.abs(value) < 1000 ? `$${value}` : formatUsd(value);
+/**
+ * Ticks for a bar chart's value axis: `intervals` even steps from 0 that clear
+ * the peak. Each step is a whole number of the finest unit a label prints
+ * (10^-maxDecimals), so no two ticks round to the same label.
+ */
+export function valueAxis(peak: number, intervals: number, maxDecimals: number): ValueAxis {
+  const scale = 10 ** maxDecimals;
+  const stepUnits = axisMax(peak * scale, intervals) / intervals;
+  let decimals = maxDecimals;
+  for (let units = stepUnits; decimals > 0 && units % 10 === 0; units /= 10) decimals -= 1;
+  return {
+    ticks: Array.from({ length: intervals + 1 }, (_, index) => (index * stepUnits) / scale),
+    decimals,
+  };
+}
+
+/**
+ * USD for axis ticks: whole dollars lose their cents ($40, not $40.00); other
+ * ticks print `decimals` places, at least cents.
+ */
+export function formatUsdTick(value: number, decimals = 2): string {
+  if (Math.abs(value) >= 1000) return formatUsd(value);
+  return Number.isInteger(value) ? `$${value}` : `$${value.toFixed(Math.max(2, decimals))}`;
 }
 
 /** USD with precision that suits its size: $0.0042, $3.18, $1,204, $12.4K. */

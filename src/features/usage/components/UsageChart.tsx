@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCompactNumber } from '@/utils/format';
 import {
-  axisCeil,
   formatBucketLabel,
   formatUsd,
   formatUsdTick,
   unsplitCacheWrites,
+  valueAxis,
   type SeriesPoint,
   type UsageBucket,
 } from '../logic';
@@ -16,6 +16,8 @@ type ChartMode = 'tokens' | 'cost';
 
 const CHART_MODES: readonly ChartMode[] = ['tokens', 'cost'];
 const AXIS_INTERVALS = 4;
+/** formatUsd prints nothing finer than $0.0001. */
+const USD_AXIS_DECIMALS = 4;
 const MAX_X_LABELS = 8;
 const MODEL_COLORS = [
   'var(--usage-c1)',
@@ -127,11 +129,19 @@ export function UsageChart({ series, bucket, topModels }: UsageChartProps) {
   }, [mode, t, topModels]);
 
   const format = mode === 'tokens' ? formatCompactNumber : formatUsd;
-  const formatTick = mode === 'tokens' ? formatCompactNumber : formatUsdTick;
   const totals = series.map((point) =>
     segments.reduce((sum, segment) => sum + segment.valueOf(point), 0)
   );
-  const max = axisCeil(Math.max(0, ...totals));
+  const axis = valueAxis(
+    Math.max(0, ...totals),
+    AXIS_INTERVALS,
+    mode === 'tokens' ? 0 : USD_AXIS_DECIMALS
+  );
+  const max = axis.ticks[AXIS_INTERVALS];
+  const formatTick =
+    mode === 'tokens'
+      ? formatCompactNumber
+      : (value: number) => formatUsdTick(value, axis.decimals);
   // Hide legend entries (such as "Other models") that have nothing to show.
   const visibleSegments = segments.filter((segment) =>
     series.some((point) => segment.valueOf(point) > 0)
@@ -177,8 +187,8 @@ export function UsageChart({ series, bucket, topModels }: UsageChartProps) {
 
       <div className={styles.chart}>
         <div className={styles.axis} aria-hidden="true">
-          {Array.from({ length: AXIS_INTERVALS + 1 }, (_, index) => (
-            <span key={index}>{formatTick((max * index) / AXIS_INTERVALS)}</span>
+          {axis.ticks.map((value) => (
+            <span key={value}>{formatTick(value)}</span>
           ))}
         </div>
         <div className={styles.plot}>
