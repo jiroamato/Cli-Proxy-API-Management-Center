@@ -4,12 +4,13 @@ import type {
   ClaudeQuotaState,
   CodexQuotaState,
   CopilotQuotaState,
-  GoogleUltraQuotaState,
   KimiQuotaState,
   PluginQuotaState,
   XaiQuotaState,
 } from '@/types';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
+import { parseGoogleUltraGroup } from '@/features/quota/providers/googleUltra/data';
+import i18n from '@/i18n';
 import en from '@/i18n/locales/en.json';
 import {
   LEDGER_EMPTY_MESSAGE_KEYS,
@@ -336,39 +337,28 @@ describe('buildLedgerCredential', () => {
       expect(ledger?.extras).toEqual([]);
     }
   });
-  test('Google Ultra: one metric per model bucket, failed models named in the message', () => {
-    const quota: GoogleUltraQuotaState = {
-      status: 'success',
-      groups: [
-        {
-          id: 'gemini-pro',
-          label: 'gemini-pro',
-          buckets: [
-            {
-              id: 'gemini-pro:REQUESTS:0',
-              label: 'REQUESTS',
-              remainingFraction: 0.375,
-              resetAtMs: NOW + DAY,
-            },
-          ],
-        },
-      ],
-      modelErrors: ['gemini-flash: 503'],
-    };
-    const result = buildLedgerCredential('google-ultra', quota, t);
+
+  test('Google Ultra shows one localized monthly quota and its reset', () => {
+    const group = parseGoogleUltraGroup({
+      remainingPercentage: 37.5,
+      resetTime: new Date(NOW + DAY).toISOString(),
+    });
+    if (!group) throw new Error('Expected a Google Ultra quota group');
+    const result = buildLedgerCredential(
+      'google-ultra',
+      { status: 'success', groups: [group] },
+      i18n.getFixedT('en')
+    );
     expect(result?.metrics).toEqual([
       {
-        id: 'gemini-pro:gemini-pro:REQUESTS:0',
-        label: 'gemini-pro · REQUESTS',
+        id: 'google-ultra:monthly',
+        label: 'Google AI Ultra · Shared monthly quota',
         remainingPercent: 37.5,
         resetAtMs: NOW + DAY,
         periodHours: null,
       },
     ]);
-    expect(result?.message).toBe('google_ultra_quota.load_failed');
-    expect(
-      buildLedgerCredential('google-ultra', { ...quota, modelErrors: [] }, t)?.message
-    ).toBeNull();
+    expect(result?.message).toBeNull();
   });
 });
 

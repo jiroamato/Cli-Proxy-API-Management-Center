@@ -366,11 +366,11 @@ const buildKimi = (quota: KimiQuotaState, t: TFunction): LedgerCredential => ({
   }),
 });
 
-const buildGroupMetrics = (quota: AntigravityQuotaState): LedgerMetric[] =>
+const buildGroupMetrics = (quota: AntigravityQuotaState, t?: TFunction): LedgerMetric[] =>
   (quota.groups ?? []).flatMap((group) =>
     group.buckets.map((bucket) => ({
       id: `${group.id}:${bucket.id}`,
-      label: group.label ? `${group.label} · ${bucket.label}` : bucket.label,
+      label: [group.label, t ? t(bucket.label) : bucket.label].filter(Boolean).join(' · '),
       remainingPercent: Number.isFinite(bucket.remainingFraction)
         ? clampPercent(bucket.remainingFraction * 100)
         : null,
@@ -388,16 +388,13 @@ const buildAntigravity = (quota: AntigravityQuotaState, t: TFunction): LedgerCre
   metrics: buildGroupMetrics(quota),
 });
 
-/** One group per model; models that failed to load are named in the message. */
 const buildGoogleUltra = (quota: GoogleUltraQuotaState, t: TFunction): LedgerCredential => ({
   plan: null,
   planTier: 'standard',
   renewsAtMs: null,
-  message: quota.modelErrors?.length
-    ? t('google_ultra_quota.load_failed', { message: quota.modelErrors.join('; ') })
-    : null,
+  message: null,
   extras: [],
-  metrics: buildGroupMetrics(quota),
+  metrics: buildGroupMetrics(quota, t),
 });
 
 const buildPlugin = (quota: PluginQuotaState): LedgerCredential => ({
